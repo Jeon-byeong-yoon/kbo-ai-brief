@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { TEAM_ASSETS } from '@/lib/team-assets';
+import { DreamMatchSimulator } from '@/components/postseason/DreamMatchSimulator';
 import {
   POSTSEASON_YEARS,
   POSTSEASON_BY_YEAR,
@@ -427,6 +428,9 @@ export function PostseasonBracket({
           </table>
         </div>
       </section>
+
+      {/* 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터 */}
+      <DreamMatchSimulator />
     </div>
   );
 }
