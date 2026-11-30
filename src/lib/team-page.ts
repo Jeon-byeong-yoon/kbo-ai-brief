@@ -1,4 +1,5 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { resolveHitterPosition } from '@/lib/player-positions';
 import {
   TeamGameLine,
   TeamMonthRecord,
@@ -20,9 +21,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const lastDay = (y: number, m: number) => new Date(y, m, 0).getDate();
 
 async function fetchJson(url: string, revalidate: number) {
-  const res = await fetch(url, { headers: NAVER_HEADERS, next: { revalidate } });
-  if (!res.ok) throw new Error(`naver ${res.status}`);
-  return res.json();
+  return fetchNaverJson(url, { revalidate });
 }
 
 const shortOf = (naver: string) => findTeam(naver)?.shortName ?? naver;
@@ -47,11 +46,12 @@ async function fetchRoster(
     .map((r) => {
       // WAR 은 2017년부터만 있다. 없는 값을 0 으로 보이면 안 되므로 null 로 둔다.
       const war = year >= 2017 ? num(isHitter ? r.hitterWar : r.pitcherWar) : null;
+      const name = str(r.playerName);
       return {
         playerId: str(r.playerId),
-        name: str(r.playerName),
+        name,
         backNumber: str(r.backNumber),
-        position: isHitter ? '야수' : '투수',
+        position: isHitter ? resolveHitterPosition(name, r.profile) : '투수',
         primary: isHitter
           ? num(r.hitterHra).toFixed(3).replace(/^0/, '')
           : num(r.pitcherEra).toFixed(2),

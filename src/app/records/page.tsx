@@ -11,15 +11,24 @@ import {
 import { SeasonHeadToHead } from '@/components/records/SeasonHeadToHead';
 import { RankHistory } from '@/components/records/RankHistory';
 import { SeasonTitleHolders } from '@/components/records/SeasonTitleHolders';
+import { GoldenGloveField } from '@/components/records/GoldenGloveField';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { FIRST_SEASON, SeasonRecords } from '@/types/season';
 import { HeadToHead } from '@/types/head-to-head';
 import { RankHistory as RankHistoryData } from '@/types/rank-history';
 
-type Tab = 'TEAM_RANK' | 'RANK_HISTORY' | 'TEAM_STATS' | 'HEAD_TO_HEAD' | 'HITTERS' | 'PITCHERS';
+type Tab =
+  | 'TEAM_RANK'
+  | 'GOLDEN_GLOVE'
+  | 'RANK_HISTORY'
+  | 'TEAM_STATS'
+  | 'HEAD_TO_HEAD'
+  | 'HITTERS'
+  | 'PITCHERS';
 
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: 'TEAM_RANK', label: '팀 순위' },
+  { value: 'GOLDEN_GLOVE', label: '골든글러브 · MVP' },
   { value: 'TEAM_STATS', label: '팀 기록' },
   { value: 'RANK_HISTORY', label: '순위 변동' },
   { value: 'HEAD_TO_HEAD', label: '상대전적' },
@@ -34,9 +43,14 @@ export default function RecordsPage() {
   // 연도를 URL 에 남겨 공유·북마크가 되게 한다. useSearchParams 는 Suspense 경계를
   // 요구하므로 마운트 후 location 을 직접 읽는다.
   useEffect(() => {
-    const fromUrl = Number(new URLSearchParams(window.location.search).get('year'));
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = Number(params.get('year'));
     if (Number.isInteger(fromUrl) && fromUrl >= FIRST_SEASON && fromUrl <= latestSeason) {
       setYear(fromUrl);
+    }
+    const tabParam = params.get('tab') as Tab | null;
+    if (tabParam && TABS.some((t) => t.value === tabParam)) {
+      setTab(tabParam);
     }
   }, [latestSeason]);
 
@@ -255,6 +269,7 @@ export default function RecordsPage() {
             ) : records ? (
               <>
                 {tab === 'TEAM_RANK' && <SeasonTeamStandings rows={records.teams} />}
+                {tab === 'GOLDEN_GLOVE' && <GoldenGloveField records={records} />}
                 {tab === 'TEAM_STATS' && <SeasonTeamStats rows={records.teams} />}
                 {tab === 'HEAD_TO_HEAD' &&
                   (h2hState === 'loading' ? (

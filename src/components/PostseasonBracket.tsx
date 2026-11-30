@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { TEAM_ASSETS } from '@/lib/team-assets';
+import { DreamMatchSimulator } from '@/components/postseason/DreamMatchSimulator';
 import {
   POSTSEASON_YEARS,
   POSTSEASON_BY_YEAR,
@@ -78,9 +79,11 @@ function SeriesCard({ series, isFinal }: { series: PostseasonSeries; isFinal: bo
 export function PostseasonBracket({
   year = 2026,
   onYearChange,
+  simulatorFirst = false,
 }: {
   year?: number;
   onYearChange?: (nextYear: number) => void;
+  simulatorFirst?: boolean;
 }) {
   const data = getPostseasonYear(year);
   const seriesList = data.series;
@@ -97,6 +100,7 @@ export function PostseasonBracket({
 
   return (
     <div className="flex flex-col gap-5">
+      {simulatorFirst && <DreamMatchSimulator />}
       <section
         className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
         aria-labelledby="postseason-heading"
@@ -427,6 +431,9 @@ export function PostseasonBracket({
           </table>
         </div>
       </section>
+
+      {/* 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터 */}
+      {!simulatorFirst && <DreamMatchSimulator />}
     </div>
   );
 }

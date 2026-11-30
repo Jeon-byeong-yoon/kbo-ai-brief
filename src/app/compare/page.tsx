@@ -146,6 +146,70 @@ export default function ComparePage() {
 
             <CompareTable rows={pitcherMode ? pitchingRows(a, b) : battingRows(a, b)} />
 
+            {pitcherMode && (a.pitcherScouting || b.pitcherScouting) && (
+              <div className="mt-4 rounded-control border border-line bg-surface2/35 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hair pb-2.5">
+                  <span className="text-xs font-bold text-accent">
+                    구종 레퍼토리 & 평균 구속 맞대결 (Pitch Arsenal Comparison)
+                  </span>
+                  <span className="text-[11px] text-fg3">네이버 스포츠 공식 PTS 집계</span>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {[a, b].map((p) => {
+                    const sc = p.pitcherScouting;
+                    return (
+                      <div
+                        key={p.playerId}
+                        className="rounded-control border border-line bg-surface p-3.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[13.5px] font-bold text-fg">{p.name}</span>
+                          {sc && (
+                            <span className="rounded-chip bg-accent-soft px-2 py-0.5 text-[10.5px] font-bold text-accent">
+                              최고 평균 {sc.maxAvgSpeed}km/h · 완급 {sc.speedTunnelDifferential}km/h
+                            </span>
+                          )}
+                        </div>
+                        {sc ? (
+                          <>
+                            <p className="mt-1 text-[11.5px] font-medium text-fg2">
+                              {sc.arsenalStyle}
+                            </p>
+                            <div className="mt-2.5 space-y-1.5">
+                              {sc.pitches.map((pt) => (
+                                <div
+                                  key={pt.type}
+                                  className="flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <span className="w-28 truncate font-semibold text-fg">
+                                    {pt.label}
+                                  </span>
+                                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface2">
+                                    <div
+                                      className="h-full rounded-full bg-accent"
+                                      style={{ width: `${Math.min(100, pt.rate * 1.4)}%` }}
+                                    />
+                                  </div>
+                                  <span className="tnum w-24 text-right font-bold text-fg2">
+                                    {pt.rate.toFixed(1)}% ·{' '}
+                                    <strong className="text-accent">{pt.speed}km/h</strong>
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <p className="mt-3 text-xs text-fg3">
+                            이 투수의 공식 PTS 구종 집계 데이터가 없습니다.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-col gap-1.5 pt-3">
               <p className="text-2xs leading-relaxed text-fg3">
                 굵은 쪽이 그 항목에서 앞선 값입니다. 앱이 누가 더 나은 선수인지 정하지는 않습니다.

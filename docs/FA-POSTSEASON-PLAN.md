@@ -121,5 +121,21 @@ flowchart LR
   - 구단별 5대 포지션(`포수/내야수/외야수/선발/불펜`) WAR 리그 순위 진단, 내부 2027·2028 FA 대상자 현황, 취약 포지션 기반 외부 미계약 FA 매칭 후보를 한눈에 보여주는 `TeamStoveLeagueSection` 추가
 - [x] **6단계 — FA 영입 시뮬레이터 ("내가 단장이라면" 구단 WAR·예상 승수 변화 계산기) (`92bc798`)**
   - `src/lib/fa-market.ts` (`simulateFASignings`) & `src/app/fa/page.tsx` (`FAGMSimulatorSection`): 구단을 선택하고 내부 미계약 FA 잔류/이탈 및 외부 미계약 FA 영입을 조합하면 5대 포지션별 WAR 및 리그 순위 변화, 144경기 환산 예상 승수 증감, 발생 보호선수(20인/25인 외) 보상 부담을 즉시 시뮬레이션하는 인터랙티브 기능 구현
-- [x] **7단계 — 연도별 기록실(`/records`) 시즌 타이틀 홀더 & 포스트시즌 우승·확률 복기 연동 쇼케이스**
+- [x] **7단계 — 연도별 기록실(`/records`) 시즌 타이틀 홀더 & 포스트시즌 우승·확률 복기 연동 쇼케이스 (`4d437bf`)**
   - `src/components/records/SeasonTitleHolders.tsx` & `src/app/records/page.tsx` & `src/lib/season-records.ts`: 2008~2026 각 시즌의 타격 5대 타이틀(타율·홈런·타점·도루·타자 WAR/OPS 1위)과 투구 5대 타이틀(평균자책·다승·탈삼진·세이브·투수 WAR/WHIP 1위) 수상자 쇼케이스 카드 구현 및 해당 연도 포스트시즌 대진표·우승 확률 복기로 즉시 연결
+- [x] **8단계 (추가 고도화 1번) — 골든글러브 베스트 10 야구장 다이아몬드 포메이션 뷰 & 시즌 MVP 레이스 (`ea8732b` + 2026 최종 성적·포지션 전수 동기화)**
+  - `src/lib/player-positions.ts`: KBO 공식 수비 기록(포지션별 수비 이닝) 및 골든글러브 후보 기준과 100% 일치하도록 선수별 실제 주 포지션(`1루수/2루수/3루수/유격수/외야수/포수/지명타자`) 단일 사전을 구축하여 네이버 프로필에 내야수로 잘못 등록된 외야수(`힐리어드`, `김지찬`, `문현빈`), 1루 전향 선수(`김현수`, `김태연`), 전문 지명타자(`강백호`, `최형우`, `김재환`) 및 내야 세부 포지션(`1루수 오스틴/디아즈`, `2루수 박민우`, `3루수 김도영/노시환`, `유격수 박성한/김주원`)을 정확히 분리
+  - `src/lib/golden-glove.ts` & `src/components/records/GoldenGloveField.tsx`: 골든글러브 8개 부문(`투수 1 · 포수 1 · 1루수 1 · 2루수 1 · 3루수 1 · 유격수 1 · 외야수 3 · 지명타자 1`)을 실제 수비 위치에 맞춰 선발하며, 외야수(`레이예스` 등)가 지명타자 슬롯으로 잘못 분류되지 않도록 전문 지명타자(`강백호`, `최형우`, `김재환` 등)를 지명타자 부문에 우선 배정
+  - `src/lib/season-records.ts` & `src/components/records/SeasonTitleHolders.tsx` & `src/lib/fa-market.ts`: 규정 이닝(144이닝) 미충족 구원·마무리 투수가 제외되어 `곽빈 0세이브`가 세이브 1위로 표시되던 버그와 9월 말 구 캐시(133경기 시점) 문제를 해결하고, 2026 시즌 144경기 최종 성적(홈런왕 `김도영 45홈런`, 타점왕 `힐리어드 139타점`, 타율왕 `구자욱 .371`, 도루왕 `박민우 50도루`, 타자 WAR 1위 `오스틴 41홈런 WAR 8.72`, `디아즈 26홈런 129타점`, `레이예스 211안타 18홈런`, 다승 공동 1위 `고영표·임찬규 15승`, 세이브왕 `김재윤 35세이브`, 평균자책·탈삼진 1위 `곽빈 ERA 2.24 197K`)을 전 화면에 동기화
+- [x] **9단계 (추가 고도화 2번) — 선수 상세 페이지(`/players/[id]`) 연도별 에이징 커브 그래프 & 리그 상위 % 백분위 게이지 바 (`3331f62`)**
+  - `src/lib/player-career.ts` & `src/types/player-career.ts`: 선수의 가장 최근 시즌 성적을 동일 시즌 리그 동료 선수 풀(타자 50타석 이상, 투수 20이닝 이상)과 비교해 6대 지표별 리그 순위와 백분위(`1~99`, `ERA`/`WHIP` 역방향 보정 포함)를 산출하는 `calculateMetricPercentile` / `buildSeasonPercentileReport` 추가
+  - `src/components/players/PlayerAnalytics.tsx` & `src/app/players/[id]/page.tsx`: 리그 중앙값(50%) 기준선과 상위 % 배지를 갖춘 `PlayerPercentileCard` 및 연도별 `WAR` / `시대 보정 ERA+·OPS+` / `ERA·OPS` 3종 전환 SVG 성장 곡선 차트(`PlayerAgingCurveCard`) 구현
+- [x] **10단계 (추가 고도화 3번) — 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터 ("역대 왕조 드림 매치") (`2cfece0`)**
+  - `src/lib/series-simulator.ts` & `src/lib/series-simulator.test.ts`: 2008~2026 임의의 두 시즌·구단 정규시즌 성적(승률·득점·팀 ERA·실책)으로부터 피타고리안 기대 승률과 실제 승률을 결합한 정규화 전력 지수(`talent`)를 산출하고, `log5` 공식과 KBO 포스트시즌 홈 배정(`한국시리즈 2-3-2`, `플레이오프 2-2-1`, `와일드카드 1승 어드밴티지`)을 적용해 동적 계획법(Exact DP Tree)으로 시리즈 최종 스코어(`4-0` ~ `4-3` 등)별 정확한 확률(%)과 기대 차전 수를 계산
+  - `src/components/postseason/DreamMatchSimulator.tsx` & `src/components/PostseasonBracket.tsx`: 포스트시즌 페이지(`/postseason`) 하단에 5대 추천 드림 매치 프리셋(`2026 삼성 vs 2024 KIA`, `2026 KT vs 2026 삼성`, `2025 LG vs 2022 SSG`, `2016 두산 vs 2017 KIA`, `2020 NC vs 2015 삼성`), 양 팀 6대 정규시즌 지표 비교표, 차전별 종료 시나리오 확률 분포 차트를 인터랙티브하게 연동
+- [x] **11단계 (추가 고도화 4번) — 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동 (`/players/[id]` & `/compare`) (`716c414`)**
+  - `src/lib/pitcher-repertoire.ts` & `src/lib/pitcher-repertoire.test.ts`: 네이버 스포츠 경기 프리뷰(`currentPitKindStats`) 공식 PTS 데이터로부터 KBO 투수 203명의 구종별 구사 비율(%)과 평균 구속(km/h) 데이터를 수집·정규화하고, 투수별 주무기, 패스트볼/브레이킹/오프스피드 비중, 최고·최저 구속 완급 편차(Tunnel Differential), 투구 스타일(`파워 파이어볼러`, `오프스피드 결정구형`, `싱킹 패스트볼·땅볼 유도형`, `스위퍼 조합형` 등)을 산출
+  - `src/components/players/PlayerAnalytics.tsx` (`PitcherRepertoireCard`) & `src/app/players/[id]/page.tsx` & `src/app/compare/page.tsx`: 투수 상세 페이지(`/players/[id]`)에 구종 구성비 스택 바·구사율 게이지·105~158km/h 구속 스펙트럼 마커를 갖춘 스카우팅 리포트 카드를 연동하고, 선수 비교(`/compare`)에서 두 투수 비교 시 양 투수의 구종 레퍼토리와 구속을 나란히 대조하도록 확장
+- [x] **12단계 (추가 고도화 5번) — `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트**
+  - `src/lib/command-palette.ts` & `src/lib/command-palette.test.ts`: 주요 기능 바로가기(`골든글러브 · MVP`, `FA 스토브리그 시뮬레이터`, `왕조 드림 매치`, `우승 확률`, `선수 맞대결`), 10개 구단 상세(`/teams/[code]`), 2008~2026 전 시즌 기록실·골든글러브·포스트시즌 아카이브, 그리고 스타 선수·FA 후보·실시간 선수 검색(`/api/players/search`)을 하나로 묶는 다중 엔티티 검색 엔진 구현
+  - `src/components/GlobalCommandPalette.tsx` & `src/components/Header.tsx`: 모든 페이지 상단 헤더에서 `⌘K` 버튼 클릭 또는 키보드 `Cmd + K` / `Ctrl + K` 단축키로 즉시 열리고, `↑/↓/Enter/ESC` 키보드 내비게이션과 빠른 검색 칩을 지원하는 글로벌 커맨드 팔레트 연동 완료

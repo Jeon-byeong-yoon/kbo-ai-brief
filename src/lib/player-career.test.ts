@@ -6,6 +6,7 @@ import {
   opsPlus,
   battingTotal,
   pitchingTotal,
+  calculateMetricPercentile,
 } from './player-career';
 import { LeagueYear } from './league-context';
 import { CareerBattingSeason, CareerPitchingSeason } from '@/types/player-career';
@@ -188,5 +189,27 @@ describe('통산 합계', () => {
   it('기록이 없으면 null', () => {
     expect(battingTotal([])).toBeNull();
     expect(pitchingTotal([])).toBeNull();
+  });
+});
+
+describe('리그 백분위 계산', () => {
+  it('높을수록 좋은 지표(WAR, OPS)는 최댓값이 99 백분위(상위 1%), 최솟값이 1 백분위', () => {
+    const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const top = calculateMetricPercentile(pool, 10, true);
+    const bottom = calculateMetricPercentile(pool, 1, true);
+    expect(top.rank).toBe(1);
+    expect(top.percentile).toBe(99);
+    expect(bottom.rank).toBe(10);
+    expect(bottom.percentile).toBe(1);
+  });
+
+  it('낮을수록 좋은 지표(ERA, WHIP)는 최솟값이 99 백분위(상위 1%)', () => {
+    const eras = [2.26, 2.81, 3.45, 4.12, 4.88, 5.5];
+    const best = calculateMetricPercentile(eras, 2.26, false);
+    const worst = calculateMetricPercentile(eras, 5.5, false);
+    expect(best.rank).toBe(1);
+    expect(best.percentile).toBe(99);
+    expect(worst.rank).toBe(6);
+    expect(worst.percentile).toBe(1);
   });
 });

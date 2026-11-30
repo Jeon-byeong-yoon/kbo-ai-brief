@@ -1,4 +1,4 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { HeadToHead, HeadToHeadCell, HeadToHeadRow } from '@/types/head-to-head';
 
 export interface ScheduleGame {
@@ -16,9 +16,7 @@ const lastDay = (year: number, month: number) => new Date(year, month, 0).getDat
 const pad = (n: number) => String(n).padStart(2, '0');
 
 async function fetchJson(url: string, revalidate: number) {
-  const res = await fetch(url, { headers: NAVER_HEADERS, next: { revalidate } });
-  if (!res.ok) throw new Error(`naver ${res.status}`);
-  return res.json();
+  return fetchNaverJson(url, { revalidate });
 }
 
 /** 3~11월을 월 단위로 받는다. 네이버 일정 API 는 범위가 한 달을 넘으면 조용히 자른다. */

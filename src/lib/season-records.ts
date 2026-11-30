@@ -1,4 +1,5 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { resolveHitterPosition } from '@/lib/player-positions';
 import {
   SeasonHitterRecord,
   SeasonPitcherRecord,
@@ -18,9 +19,7 @@ const num = (v: unknown, digits?: number): number => {
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
 async function fetchJson(path: string, revalidate: number) {
-  const res = await fetch(`${BASE}${path}`, { headers: NAVER_HEADERS, next: { revalidate } });
-  if (!res.ok) throw new Error(`naver ${res.status} ${path}`);
-  return res.json();
+  return fetchNaverJson(`${BASE}${path}`, { revalidate });
 }
 
 function toTeam(raw: Raw): SeasonTeamRecord {
@@ -52,12 +51,14 @@ function toTeam(raw: Raw): SeasonTeamRecord {
 }
 
 function toHitter(raw: Raw): SeasonHitterRecord {
+  const name = str(raw.playerName);
   return {
     rank: num(raw.ranking),
     qualified: raw.isQualified === true,
-    name: str(raw.playerName),
+    name,
     team: str(raw.teamShortName) || str(raw.teamName),
     playerId: str(raw.playerId),
+    position: resolveHitterPosition(name, raw.profile),
     games: num(raw.hitterGameCount),
     avg: num(raw.hitterHra, 3),
     hits: num(raw.hitterHit),
@@ -67,6 +68,7 @@ function toHitter(raw: Raw): SeasonHitterRecord {
     obp: num(raw.hitterObp, 3),
     slg: num(raw.hitterSlg, 3),
     ops: num(raw.hitterOps, 3),
+    wrcPlus: num(raw.hitterWrcPlus, 1),
     war: num(raw.hitterWar, 2),
   };
 }
@@ -103,14 +105,15 @@ function rankTeams(rows: SeasonTeamRecord[]): SeasonTeamRecord[] {
     .map((row, index) => ({ ...row, rank: index + 1 }));
 }
 
-/**
- * 규정 타석·이닝을 채우지 못한 선수는 네이버가 ranking 을 주지 않는다(null).
- * 그대로 0 으로 두면 8경기 1안타 타율 1.000 같은 선수가 1위로 올라오므로 빼고,
- * 순위가 하나도 없는 시즌이라면(방어) 원래 순서를 유지한다.
- */
-function rankOnly<T extends { rank: number }>(rows: T[]): T[] {
-  const ranked = rows.filter((row) => row.rank > 0);
-  return (ranked.length > 0 ? ranked : rows).sort((a, b) => a.rank - b.rank);
+function rankAndKeepAll<T extends { rank: number; qualified: boolean; war: number; games: number }>(
+  rows: T[],
+): T[] {
+  return [...rows].sort((a, b) => {
+    if (a.rank > 0 && b.rank > 0) return a.rank - b.rank;
+    if (a.rank > 0) return -1;
+    if (b.rank > 0) return 1;
+    return b.war - a.war || b.games - a.games;
+  });
 }
 
 /**
@@ -137,7 +140,7 @@ export async function fetchSeasonRecords(year: number): Promise<SeasonRecords> {
   return {
     year,
     teams: rankTeams(teamRows.map(toTeam)),
-    hitters: rankOnly(hitterRows.map(toHitter)),
-    pitchers: rankOnly(pitcherRows.map(toPitcher)),
+    hitters: rankAndKeepAll(hitterRows.map(toHitter)),
+    pitchers: rankAndKeepAll(pitcherRows.map(toPitcher)),
   };
 }

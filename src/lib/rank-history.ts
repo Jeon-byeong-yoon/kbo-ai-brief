@@ -1,4 +1,4 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { RankHistory, RankHistoryTeam } from '@/types/rank-history';
 import { fetchRegularSeasonGames } from '@/lib/head-to-head';
 import { findTeam } from '@/lib/team-assets';
@@ -40,10 +40,9 @@ export async function fetchRankHistory(year: number): Promise<RankHistory | null
   const revalidate = isCurrent ? REVALIDATE.daily : REVALIDATE.archived;
 
   const [standingsJson, games] = await Promise.all([
-    fetch(`https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/teams`, {
-      headers: NAVER_HEADERS,
-      next: { revalidate },
-    }).then((r) => (r.ok ? r.json() : null)),
+    fetchNaverJson(`https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/teams`, {
+      revalidate,
+    }).catch(() => null),
     fetchRegularSeasonGames(year),
   ]);
 

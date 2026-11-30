@@ -174,7 +174,9 @@ export const SeasonTeamStats: React.FC<{ rows: SeasonTeamRecord[] }> = ({ rows }
 
 export const SeasonHitters: React.FC<{ rows: SeasonHitterRecord[] }> = ({ rows }) => {
   if (!rows.length) return <Empty label="이 시즌의 타자 기록이 없습니다." />;
-  const war = hasWar(rows);
+  const rankedRows = rows.filter((r) => r.rank > 0);
+  const displayRows = rankedRows.length > 0 ? rankedRows : rows;
+  const war = hasWar(displayRows);
 
   return (
     <Shell minWidth={war ? 800 : 740}>
@@ -195,8 +197,8 @@ export const SeasonHitters: React.FC<{ rows: SeasonHitterRecord[] }> = ({ rows }
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={`${row.rank}-${row.name}`} className="transition-colors hover:bg-surface2">
+        {displayRows.map((row) => (
+          <tr key={`${row.rank}-${row.playerId || row.name}`} className="transition-colors hover:bg-surface2">
             <td className={`${td} w-12`}>
               <Rank value={row.rank} highlight={row.rank <= 3} />
             </td>
@@ -224,7 +226,9 @@ export const SeasonHitters: React.FC<{ rows: SeasonHitterRecord[] }> = ({ rows }
 
 export const SeasonPitchers: React.FC<{ rows: SeasonPitcherRecord[] }> = ({ rows }) => {
   if (!rows.length) return <Empty label="이 시즌의 투수 기록이 없습니다." />;
-  const war = hasWar(rows);
+  const rankedRows = rows.filter((r) => r.rank > 0);
+  const displayRows = rankedRows.length > 0 ? rankedRows : rows;
+  const war = hasWar(displayRows);
 
   return (
     <Shell minWidth={war ? 800 : 740}>
@@ -245,8 +249,8 @@ export const SeasonPitchers: React.FC<{ rows: SeasonPitcherRecord[] }> = ({ rows
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={`${row.rank}-${row.name}`} className="transition-colors hover:bg-surface2">
+        {displayRows.map((row) => (
+          <tr key={`${row.rank}-${row.playerId || row.name}`} className="transition-colors hover:bg-surface2">
             <td className={`${td} w-12`}>
               <Rank value={row.rank} highlight={row.rank <= 3} />
             </td>
