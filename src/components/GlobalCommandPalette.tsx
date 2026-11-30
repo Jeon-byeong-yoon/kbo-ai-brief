@@ -24,7 +24,16 @@ export const GlobalCommandPalette: React.FC = () => {
   const catalog = useMemo(() => buildStaticCommandCatalog(new Date().getFullYear()), []);
   const seedPlayers = useMemo(() => buildSeedPlayers(), []);
 
-  // 전역 단축키 (Cmd+K / Ctrl+K / ESC)
+  // 전역 단축키 (Cmd+K / Ctrl+K / ESC) 및 URL ?cmdk=1 지원
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('cmdk') === '1') {
+      setOpen(true);
+      const qParam = params.get('q');
+      if (qParam) setQuery(qParam);
+    }
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

@@ -9,12 +9,17 @@ import { POSTSEASON_BY_YEAR } from '@/lib/postseason-2026';
 export default function PostseasonPage() {
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
   const [year, setYear] = useState<number>(2026);
+  const [focusSimulator, setFocusSimulator] = useState(false);
 
   useEffect(() => {
     setFavoriteTeam(localStorage.getItem('kbo_favorite_team') ?? 'NONE');
-    const fromUrl = Number(new URLSearchParams(window.location.search).get('year'));
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = Number(params.get('year'));
     if (Number.isInteger(fromUrl) && POSTSEASON_BY_YEAR[fromUrl]) {
       setYear(fromUrl);
+    }
+    if (params.get('sim') === '1') {
+      setFocusSimulator(true);
     }
   }, []);
 
@@ -35,7 +40,7 @@ export default function PostseasonPage() {
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={changeFavoriteTeam} />
       <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
         <ChampionBanner />
-        <PostseasonBracket year={year} onYearChange={setYear} />
+        <PostseasonBracket year={year} onYearChange={setYear} simulatorFirst={focusSimulator} />
       </main>
     </div>
   );
