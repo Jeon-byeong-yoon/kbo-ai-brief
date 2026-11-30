@@ -7,6 +7,7 @@ import {
   PlayerCareer,
   PlayerSeasonPercentileReport,
 } from '@/types/player-career';
+import type { PitcherScoutingReport } from '@/lib/pitcher-repertoire';
 
 type CurveMetricKey = 'WAR' | 'PLUS' | 'PRIMARY';
 
@@ -426,6 +427,172 @@ export const PlayerAgingCurveCard: React.FC<{ player: PlayerCareer }> = ({ playe
             : isPitcher
               ? '평균자책점(ERA)은 낮을수록 우수하므로 그래프 위쪽에 위치할수록 좋은 성적입니다.'
               : '연도별 OPS(출루율 + 장타율) 추이입니다.'}
+      </p>
+    </section>
+  );
+};
+
+export const PitcherRepertoireCard: React.FC<{ report: PitcherScoutingReport }> = ({
+  report,
+}) => {
+  const MIN_SPEED = 105;
+  const MAX_SPEED = 158;
+  const speedPct = (s: number) =>
+    Math.max(4, Math.min(96, ((s - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * 100));
+
+  const catBadge = (cat: string) => {
+    if (cat === 'FASTBALL') return { label: '패스트볼', cls: 'bg-accent text-white' };
+    if (cat === 'BREAKING') return { label: '브레이킹', cls: 'bg-accent-soft text-accent' };
+    return { label: '오프스피드', cls: 'bg-surface text-fg2' };
+  };
+
+  return (
+    <section
+      aria-label={`${report.name} 구종 레퍼토리 및 평균 구속 스카우팅 리포트`}
+      className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hair pb-3.5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-accent">
+              구종 레퍼토리 & 구속 스카우팅 리포트 (Pitch Arsenal & Velocity)
+            </span>
+            {report.hitType && (
+              <span className="rounded-chip bg-surface2 px-2 py-0.5 text-[11px] font-semibold text-fg2">
+                {report.hitType}
+              </span>
+            )}
+          </div>
+          <h2 className="mt-1 text-[16.5px] font-bold tracking-[-0.025em] text-fg">
+            {report.arsenalStyle} · 주무기 {report.primaryPitch.label.split(' ')[0]} (
+            {report.primaryPitch.rate}% · {report.primaryPitch.speed}km/h)
+          </h2>
+        </div>
+
+        <span className="rounded-chip bg-surface2 px-2.5 py-1 text-[11px] font-medium text-fg3">
+          네이버 스포츠 공식 PTS 구종·구속 데이터
+        </span>
+      </div>
+
+      {/* 상단 4대 핵심 구종·구속 요약 메트릭 */}
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="rounded-control border border-line bg-surface2/45 p-3">
+          <p className="text-[11px] font-semibold text-fg3">최고 평균 구속 구종</p>
+          <p className="tnum mt-1 text-[17px] font-extrabold text-accent">
+            {report.maxAvgSpeed}km/h
+          </p>
+          <p className="mt-0.5 text-[11px] text-fg2">
+            {report.pitches.find((p) => p.speed === report.maxAvgSpeed)?.label}
+          </p>
+        </div>
+
+        <div className="rounded-control border border-line bg-surface2/45 p-3">
+          <p className="text-[11px] font-semibold text-fg3">구속 완급 편차 (Tunnel Diff)</p>
+          <p className="tnum mt-1 text-[17px] font-extrabold text-fg">
+            {report.speedTunnelDifferential}km/h
+          </p>
+          <p className="tnum mt-0.5 text-[11px] text-fg2">
+            {report.minAvgSpeed}~{report.maxAvgSpeed}km/h 대역
+          </p>
+        </div>
+
+        <div className="rounded-control border border-line bg-surface2/45 p-3">
+          <p className="text-[11px] font-semibold text-fg3">패스트볼 계열 비중</p>
+          <p className="tnum mt-1 text-[17px] font-extrabold text-fg">
+            {report.fastballShare.toFixed(1)}%
+          </p>
+          <p className="mt-0.5 text-[11px] text-fg2">직구 · 투심 · 커터 합산</p>
+        </div>
+
+        <div className="rounded-control border border-line bg-surface2/45 p-3">
+          <p className="text-[11px] font-semibold text-fg3">변화구 · 결정구 비중</p>
+          <p className="tnum mt-1 text-[17px] font-extrabold text-fg">
+            {(report.breakingShare + report.offspeedShare).toFixed(1)}%
+          </p>
+          <p className="tnum mt-0.5 text-[11px] text-fg2">
+            브레이킹 {report.breakingShare.toFixed(1)}% · 오프스피드 {report.offspeedShare.toFixed(1)}%
+          </p>
+        </div>
+      </div>
+
+      {/* 구종 누적 비율 스택 바 */}
+      <div className="mt-4">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-fg2">전체 투구 레퍼토리 구성비</span>
+          <span className="tnum text-[11px] text-fg3">구사율 상위 {report.pitches.length}개 구종</span>
+        </div>
+        <div className="mt-1.5 flex h-3.5 w-full overflow-hidden rounded-full bg-surface2 p-0.5">
+          {report.pitches.map((pitch, idx) => {
+            const opacities = ['bg-accent', 'bg-accent/75', 'bg-accent/55', 'bg-fg3/65', 'bg-fg3/45'];
+            return (
+              <div
+                key={pitch.type}
+                style={{ width: `${pitch.rate}%` }}
+                title={`${pitch.label}: ${pitch.rate}% (${pitch.speed}km/h)`}
+                className={`h-full first:rounded-l-full last:rounded-r-full ${
+                  opacities[idx] ?? 'bg-fg3/35'
+                }`}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 구종별 구사율 바 + 구속 스펙트럼(105~158km/h) */}
+      <div className="mt-4 space-y-2.5">
+        {report.pitches.map((pitch, idx) => {
+          const badge = catBadge(pitch.category);
+          const pos = speedPct(pitch.speed);
+          return (
+            <div
+              key={pitch.type}
+              className="grid grid-cols-1 items-center gap-2.5 rounded-control border border-line bg-surface2/35 px-3.5 py-2.5 sm:grid-cols-12"
+            >
+              {/* 구종명 & 계열 */}
+              <div className="flex items-center gap-2 sm:col-span-4">
+                <span className="tnum flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface text-[11px] font-bold text-fg2">
+                  {idx + 1}
+                </span>
+                <span className="truncate text-[13px] font-bold text-fg">{pitch.label}</span>
+                <span
+                  className={`shrink-0 rounded-chip px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}
+                >
+                  {badge.label}
+                </span>
+              </div>
+
+              {/* 구사율 게이지 */}
+              <div className="flex items-center gap-2.5 sm:col-span-4">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface">
+                  <div
+                    className="h-full rounded-full bg-accent"
+                    style={{ width: `${Math.min(100, pitch.rate * 1.4)}%` }}
+                  />
+                </div>
+                <span className="tnum w-12 text-right text-xs font-bold text-fg">
+                  {pitch.rate.toFixed(1)}%
+                </span>
+              </div>
+
+              {/* 구속 스펙트럼 마커 */}
+              <div className="flex items-center gap-2.5 sm:col-span-4">
+                <div className="relative h-2 flex-1 rounded-full bg-surface">
+                  <div
+                    className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent shadow-sm"
+                    style={{ left: `${pos}%` }}
+                  />
+                </div>
+                <span className="tnum w-16 text-right text-xs font-extrabold text-accent">
+                  {pitch.speed}km/h
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="mt-3 text-2xs text-fg3">
+        구속 스펙트럼 바는 105km/h(왼쪽)부터 158km/h(오른쪽) 구간에서 각 구종의 평균 구속 위치를 보여줍니다. 패스트볼과 오프스피드 구종 간 간격이 넓을수록 타자의 타이밍을 뺏는 완급조절 효과가 큽니다.
       </p>
     </section>
   );

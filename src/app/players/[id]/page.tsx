@@ -6,6 +6,7 @@ import { Header } from '@/components/Header';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { BattingCareer, PitchingCareer, AdvancedNote } from '@/components/players/CareerTables';
 import {
+  PitcherRepertoireCard,
   PlayerAgingCurveCard,
   PlayerPercentileCard,
 } from '@/components/players/PlayerAnalytics';
@@ -107,6 +108,10 @@ export default function PlayerPage({ params }: { params: Promise<{ id: string }>
 
             {player.latestPercentiles && (
               <PlayerPercentileCard report={player.latestPercentiles} playerName={player.name} />
+            )}
+
+            {player.pitcherScouting && (
+              <PitcherRepertoireCard report={player.pitcherScouting} />
             )}
 
             <PlayerAgingCurveCard player={player} />

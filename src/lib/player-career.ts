@@ -11,6 +11,7 @@ import {
 import { findTeam } from '@/lib/team-assets';
 import { fetchLeagueContext, LeagueYear } from '@/lib/league-context';
 import { resolveHitterPosition } from '@/lib/player-positions';
+import { getPitcherScoutingReport } from '@/lib/pitcher-repertoire';
 
 /** 네이버가 KBO 기록을 주는 첫 시즌 */
 export const FIRST_SEASON = CAREER_FROM;
@@ -541,6 +542,8 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
   const resolvedPos = isPrimaryPitcher
     ? '투수'
     : resolveHitterPosition(playerName, latest?.profile);
+  const pitcherScouting =
+    pitching.length > 0 ? getPitcherScoutingReport(playerId, playerName) : null;
 
   return {
     playerId,
@@ -558,5 +561,6 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
     pitchingTotal: pTotal,
     hasPreAdvancedSeasons: [...batting, ...pitching].some((r) => r.year < ADVANCED_FROM),
     latestPercentiles,
+    pitcherScouting,
   };
 }

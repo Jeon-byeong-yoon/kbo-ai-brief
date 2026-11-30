@@ -74,6 +74,7 @@ const PITCH_LABEL: Record<string, string> = {
   TWOS: '투심',
   CUTT: '커터',
   SLID: '슬라이더',
+  SWEE: '스위퍼',
   CURV: '커브',
   CHUP: '체인지업',
   FORK: '포크',

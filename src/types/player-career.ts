@@ -3,6 +3,8 @@
  * 전부 받아 `playerId` 로 묶어 만든다. 자세한 내용은 `docs/DATA-SOURCES.md` 참고.
  */
 
+import type { PitcherScoutingReport } from '@/lib/pitcher-repertoire';
+
 /** 고급 지표(WAR, wRC+, wOBA, WPA, BABIP)가 있는 첫 시즌. 그 전은 네이버가 주지 않는다. */
 export const ADVANCED_FROM = 2017;
 
@@ -100,6 +102,8 @@ export interface PlayerCareer {
   hasPreAdvancedSeasons: boolean;
   /** 가장 최근 시즌의 리그 내 백분위 스카우팅 리포트 */
   latestPercentiles?: PlayerSeasonPercentileReport | null;
+  /** 투수 전용: 네이버 공식 PTS 기반 구종 레퍼토리 & 평균 구속 스카우팅 리포트 */
+  pitcherScouting?: PitcherScoutingReport | null;
   /**
    * 네이버가 아니라 사람이 넣은 기록인지. 2007년 이전 선수를 나중에 끼워 넣을 자리다.
    * true 면 화면에 출처를 함께 표시한다.
