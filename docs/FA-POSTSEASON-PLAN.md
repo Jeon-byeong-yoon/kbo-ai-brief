@@ -121,5 +121,13 @@ flowchart LR
   - 구단별 5대 포지션(`포수/내야수/외야수/선발/불펜`) WAR 리그 순위 진단, 내부 2027·2028 FA 대상자 현황, 취약 포지션 기반 외부 미계약 FA 매칭 후보를 한눈에 보여주는 `TeamStoveLeagueSection` 추가
 - [x] **6단계 — FA 영입 시뮬레이터 ("내가 단장이라면" 구단 WAR·예상 승수 변화 계산기) (`92bc798`)**
   - `src/lib/fa-market.ts` (`simulateFASignings`) & `src/app/fa/page.tsx` (`FAGMSimulatorSection`): 구단을 선택하고 내부 미계약 FA 잔류/이탈 및 외부 미계약 FA 영입을 조합하면 5대 포지션별 WAR 및 리그 순위 변화, 144경기 환산 예상 승수 증감, 발생 보호선수(20인/25인 외) 보상 부담을 즉시 시뮬레이션하는 인터랙티브 기능 구현
-- [x] **7단계 — 연도별 기록실(`/records`) 시즌 타이틀 홀더 & 포스트시즌 우승·확률 복기 연동 쇼케이스**
+- [x] **7단계 — 연도별 기록실(`/records`) 시즌 타이틀 홀더 & 포스트시즌 우승·확률 복기 연동 쇼케이스 (`4d437bf`)**
   - `src/components/records/SeasonTitleHolders.tsx` & `src/app/records/page.tsx` & `src/lib/season-records.ts`: 2008~2026 각 시즌의 타격 5대 타이틀(타율·홈런·타점·도루·타자 WAR/OPS 1위)과 투구 5대 타이틀(평균자책·다승·탈삼진·세이브·투수 WAR/WHIP 1위) 수상자 쇼케이스 카드 구현 및 해당 연도 포스트시즌 대진표·우승 확률 복기로 즉시 연결
+- [x] **8단계 (추가 고도화 1번) — 골든글러브 베스트 10 야구장 다이아몬드 포메이션 뷰 & 시즌 MVP 레이스**
+  - `src/lib/golden-glove.ts` & `src/lib/golden-glove.test.ts`: 네이버 선수 프로필의 포지션(`투수/포수/내야수/외야수`)과 WAR(미제공 연도는 OPS/ERA 기여도 점수)를 기반으로 KBO 골든글러브 10개 정원 슬롯(투수 1 · 포수 1 · 내야수 4 · 외야수 3 · 지명타자 1)을 중복 없이 선발하고, 투·타 통합 시즌 MVP 레이스 Top 5 및 부문별 차점 경합 후보를 산출
+  - `src/components/records/GoldenGloveField.tsx` & `src/app/records/page.tsx`: 기록실에 `골든글러브 · MVP` 탭(`/records?tab=GOLDEN_GLOVE`)을 추가하여 야구장 그라운드 SVG 위에 베스트 10 라인업을 배치하고, 포지션 노드를 클릭하면 우측 패널에서 부문별 수상 유력 후보와 차점 경합자들의 5대 핵심 지표를 비교
+- [ ] **다음 예정 단계 (추가 고도화 2~5번)**
+  - 2번: 선수 상세 페이지(`/players/[id]`) 연도별 WAR/OPS+/ERA+ 에이징 커브 그래프 & 리그 상위 % 백분위 바
+  - 3번: 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터
+  - 4번: 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동
+  - 5번: `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트

@@ -41,6 +41,8 @@ export interface SeasonHitterRecord {
   team: string;
   /** 선수 상세로 이동할 때 쓴다 */
   playerId: string;
+  /** 네이버 profile JSON 의 포지션 ('포수' | '내야수' | '외야수') */
+  position?: string;
   games: number;
   avg: number;
   hits: number;
@@ -50,6 +52,7 @@ export interface SeasonHitterRecord {
   obp: number;
   slg: number;
   ops: number;
+  wrcPlus?: number;
   war: number;
 }
 

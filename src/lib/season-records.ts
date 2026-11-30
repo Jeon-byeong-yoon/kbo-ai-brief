@@ -51,6 +51,18 @@ function toTeam(raw: Raw): SeasonTeamRecord {
   };
 }
 
+function parseProfilePosition(rawProfile: unknown): string {
+  if (typeof rawProfile !== 'string' || !rawProfile) return '내야수';
+  try {
+    const parsed = JSON.parse(rawProfile) as { position?: string };
+    const pos = parsed.position ?? '';
+    if (pos === '포수' || pos === '내야수' || pos === '외야수') return pos;
+    return '내야수';
+  } catch {
+    return '내야수';
+  }
+}
+
 function toHitter(raw: Raw): SeasonHitterRecord {
   return {
     rank: num(raw.ranking),
@@ -58,6 +70,7 @@ function toHitter(raw: Raw): SeasonHitterRecord {
     name: str(raw.playerName),
     team: str(raw.teamShortName) || str(raw.teamName),
     playerId: str(raw.playerId),
+    position: parseProfilePosition(raw.profile),
     games: num(raw.hitterGameCount),
     avg: num(raw.hitterHra, 3),
     hits: num(raw.hitterHit),
@@ -67,6 +80,7 @@ function toHitter(raw: Raw): SeasonHitterRecord {
     obp: num(raw.hitterObp, 3),
     slg: num(raw.hitterSlg, 3),
     ops: num(raw.hitterOps, 3),
+    wrcPlus: num(raw.hitterWrcPlus, 1),
     war: num(raw.hitterWar, 2),
   };
 }
