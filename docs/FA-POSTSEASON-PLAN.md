@@ -133,8 +133,9 @@ flowchart LR
 - [x] **10단계 (추가 고도화 3번) — 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터 ("역대 왕조 드림 매치") (`2cfece0`)**
   - `src/lib/series-simulator.ts` & `src/lib/series-simulator.test.ts`: 2008~2026 임의의 두 시즌·구단 정규시즌 성적(승률·득점·팀 ERA·실책)으로부터 피타고리안 기대 승률과 실제 승률을 결합한 정규화 전력 지수(`talent`)를 산출하고, `log5` 공식과 KBO 포스트시즌 홈 배정(`한국시리즈 2-3-2`, `플레이오프 2-2-1`, `와일드카드 1승 어드밴티지`)을 적용해 동적 계획법(Exact DP Tree)으로 시리즈 최종 스코어(`4-0` ~ `4-3` 등)별 정확한 확률(%)과 기대 차전 수를 계산
   - `src/components/postseason/DreamMatchSimulator.tsx` & `src/components/PostseasonBracket.tsx`: 포스트시즌 페이지(`/postseason`) 하단에 5대 추천 드림 매치 프리셋(`2026 삼성 vs 2024 KIA`, `2026 KT vs 2026 삼성`, `2025 LG vs 2022 SSG`, `2016 두산 vs 2017 KIA`, `2020 NC vs 2015 삼성`), 양 팀 6대 정규시즌 지표 비교표, 차전별 종료 시나리오 확률 분포 차트를 인터랙티브하게 연동
-- [x] **11단계 (추가 고도화 4번) — 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동 (`/players/[id]` & `/compare`)**
+- [x] **11단계 (추가 고도화 4번) — 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동 (`/players/[id]` & `/compare`) (`716c414`)**
   - `src/lib/pitcher-repertoire.ts` & `src/lib/pitcher-repertoire.test.ts`: 네이버 스포츠 경기 프리뷰(`currentPitKindStats`) 공식 PTS 데이터로부터 KBO 투수 203명의 구종별 구사 비율(%)과 평균 구속(km/h) 데이터를 수집·정규화하고, 투수별 주무기, 패스트볼/브레이킹/오프스피드 비중, 최고·최저 구속 완급 편차(Tunnel Differential), 투구 스타일(`파워 파이어볼러`, `오프스피드 결정구형`, `싱킹 패스트볼·땅볼 유도형`, `스위퍼 조합형` 등)을 산출
   - `src/components/players/PlayerAnalytics.tsx` (`PitcherRepertoireCard`) & `src/app/players/[id]/page.tsx` & `src/app/compare/page.tsx`: 투수 상세 페이지(`/players/[id]`)에 구종 구성비 스택 바·구사율 게이지·105~158km/h 구속 스펙트럼 마커를 갖춘 스카우팅 리포트 카드를 연동하고, 선수 비교(`/compare`)에서 두 투수 비교 시 양 투수의 구종 레퍼토리와 구속을 나란히 대조하도록 확장
-- [ ] **다음 예정 단계 (추가 고도화 5번)**
-  - 5번: `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트
+- [x] **12단계 (추가 고도화 5번) — `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트**
+  - `src/lib/command-palette.ts` & `src/lib/command-palette.test.ts`: 주요 기능 바로가기(`골든글러브 · MVP`, `FA 스토브리그 시뮬레이터`, `왕조 드림 매치`, `우승 확률`, `선수 맞대결`), 10개 구단 상세(`/teams/[code]`), 2008~2026 전 시즌 기록실·골든글러브·포스트시즌 아카이브, 그리고 스타 선수·FA 후보·실시간 선수 검색(`/api/players/search`)을 하나로 묶는 다중 엔티티 검색 엔진 구현
+  - `src/components/GlobalCommandPalette.tsx` & `src/components/Header.tsx`: 모든 페이지 상단 헤더에서 `⌘K` 버튼 클릭 또는 키보드 `Cmd + K` / `Ctrl + K` 단축키로 즉시 열리고, `↑/↓/Enter/ESC` 키보드 내비게이션과 빠른 검색 칩을 지원하는 글로벌 커맨드 팔레트 연동 완료

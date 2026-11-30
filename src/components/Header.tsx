@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from './ThemeToggle';
+import { GlobalCommandPalette } from './GlobalCommandPalette';
 import { BallIcon, ChevronDownIcon } from './ui/Icons';
 import { TEAM_CODES, TEAM_ASSETS } from '@/lib/team-assets';
 
@@ -53,7 +54,9 @@ export const Header: React.FC<HeaderProps> = ({ favoriteTeam, onFavoriteTeamChan
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
+          <GlobalCommandPalette />
+
           <label className="relative flex h-[34px] items-center gap-1.5 rounded-control border border-line bg-surface pl-3 pr-2.5">
             <span className="text-2xs font-semibold tracking-wide text-fg3">MY</span>
             <span className="max-w-[92px] truncate text-[13px] font-semibold tracking-[-0.01em] text-fg">
