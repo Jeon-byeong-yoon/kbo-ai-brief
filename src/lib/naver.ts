@@ -14,6 +14,35 @@ export const NAVER_HEADERS = {
 } as const;
 
 /**
+ * 네이버 스포츠 API 게이트웨이(`api-gw.sports.naver.com`)의 일부 로드밸런서 노드가 간헐적으로
+ * 무응답(timeout/ECONNRESET) 상태에 빠지는 현상을 방어하기 위해 짧은 타임아웃과 즉시 재시도를 수행한다.
+ */
+export async function fetchNaverJson<T = any>(
+  url: string,
+  options?: { revalidate?: number; noStore?: boolean; timeoutMs?: number; retries?: number },
+): Promise<T> {
+  const retries = options?.retries ?? 6;
+  const timeoutMs = options?.timeoutMs ?? 2000;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    try {
+      const fetchInit: RequestInit = {
+        headers: NAVER_HEADERS,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(timeoutMs),
+      };
+      const res = await fetch(url, fetchInit);
+      if (!res.ok) throw new Error(`naver ${res.status} ${url}`);
+      return (await res.json()) as T;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`naver fetch failed: ${url}`);
+}
+
+/**
  * 캐시 주기 (초).
  *
  * 남의 서버를 부르는 것이므로 호출 횟수를 줄이는 게 예의이자 위험 관리다.

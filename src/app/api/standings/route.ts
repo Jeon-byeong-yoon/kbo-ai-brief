@@ -1,4 +1,4 @@
-import { NAVER_HEADERS } from '@/lib/naver';
+import { fetchNaverJson } from '@/lib/naver';
 import { NextResponse } from 'next/server';
 import { KBOTeamStanding, KBOTeam } from '@/types/kbo';
 import { calculateMagicNumbers } from '@/lib/magic-number';
@@ -34,12 +34,10 @@ const TEAM_MAP: Record<string, KBOTeam> = {
 export async function GET() {
   try {
     // 2026 KBO 네이버 스포츠 실제 실시간 팀 순위 API 직접 호출
-    const response = await fetch('https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/2026/teams', {
-      headers: NAVER_HEADERS,
-      cache: 'no-store', // 실시간 최신성 보장
-    });
-
-    const json = await response.json();
+    const json = await fetchNaverJson(
+      'https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/2026/teams',
+      { noStore: true },
+    );
     const rawList = json?.result?.seasonTeamStats || [];
 
     if (Array.isArray(rawList) && rawList.length > 0) {
@@ -57,7 +55,7 @@ export async function GET() {
           rank: item.ranking || 1,
           rankChange: 0,
           team: teamObj,
-          gamesPlayed: item.gameCount || 88,
+          gamesPlayed: item.gameCount || 144,
           wins: item.winGameCount || 0,
           losses: item.loseGameCount || 0,
           draws: item.drawnGameCount || 0,
@@ -68,8 +66,12 @@ export async function GET() {
         };
       });
 
-      // 1위부터 순위 오름차순 정렬 (삼성 1위, KT 2위, LG 3위...)
-      real2026Standings.sort((a, b) => a.rank - b.rank);
+      // 정규시즌 승률 기준 내림차순 정렬 후 순위 부여 (KT 1위, 삼성 2위, KIA 3위, LG 4위, 두산 5위...)
+      real2026Standings
+        .sort((a, b) => b.winRate - a.winRate || a.gameBehind - b.gameBehind || b.wins - a.wins)
+        .forEach((row, index) => {
+          row.rank = index + 1;
+        });
 
       // 2025 전년도 성적 데이터
       const historical2025 = {
@@ -101,18 +103,18 @@ export async function GET() {
     console.error('Error fetching 2026 Naver KBO standings:', err);
   }
 
-  // 2026 KBO 실제 순위 Fallback (1위 삼성 54승 34패)
+  // 2026 KBO 정규시즌 최종 순위 Fallback (144경기 완료)
   const real2026Fallback: KBOTeamStanding[] = [
-    { rank: 1, rankChange: 0, team: TEAM_MAP.SS, gamesPlayed: 88, wins: 54, losses: 34, draws: 0, winRate: 0.614, gameBehind: 0.0, recent10: '4승 1패', streak: '2연승' },
-    { rank: 2, rankChange: 0, team: TEAM_MAP.KT, gamesPlayed: 86, wins: 51, losses: 35, draws: 0, winRate: 0.593, gameBehind: 2.0, recent10: '3승 2패', streak: '1승' },
-    { rank: 3, rankChange: 0, team: TEAM_MAP.LG, gamesPlayed: 90, wins: 52, losses: 38, draws: 0, winRate: 0.578, gameBehind: 3.0, recent10: '3승 2패', streak: '1승' },
-    { rank: 4, rankChange: 0, team: TEAM_MAP.HT, gamesPlayed: 90, wins: 49, losses: 41, draws: 0, winRate: 0.544, gameBehind: 6.0, recent10: '2승 3패', streak: '1패' },
-    { rank: 5, rankChange: 0, team: TEAM_MAP.OB, gamesPlayed: 89, wins: 47, losses: 42, draws: 0, winRate: 0.528, gameBehind: 7.5, recent10: '3승 2패', streak: '2연승' },
-    { rank: 6, rankChange: 0, team: TEAM_MAP.HH, gamesPlayed: 85, wins: 41, losses: 44, draws: 0, winRate: 0.482, gameBehind: 11.5, recent10: '2승 3패', streak: '1패' },
-    { rank: 7, rankChange: 0, team: TEAM_MAP.NC, gamesPlayed: 86, wins: 41, losses: 45, draws: 0, winRate: 0.477, gameBehind: 12.0, recent10: '4승 1패', streak: '3연승' },
-    { rank: 8, rankChange: 0, team: TEAM_MAP.LT, gamesPlayed: 88, wins: 40, losses: 48, draws: 0, winRate: 0.455, gameBehind: 14.0, recent10: '1승 4패', streak: '2연패' },
-    { rank: 9, rankChange: 0, team: TEAM_MAP.SK, gamesPlayed: 89, wins: 33, losses: 56, draws: 0, winRate: 0.371, gameBehind: 21.5, recent10: '1승 4패', streak: '4연패' },
-    { rank: 10, rankChange: 0, team: TEAM_MAP.WO, gamesPlayed: 91, wins: 33, losses: 58, draws: 0, winRate: 0.363, gameBehind: 22.5, recent10: '0승 5패', streak: '6연패' },
+    { rank: 1, rankChange: 0, team: TEAM_MAP.KT, gamesPlayed: 144, wins: 90, losses: 49, draws: 5, winRate: 0.647, gameBehind: 0.0, recent10: '4승 1패', streak: '3연승' },
+    { rank: 2, rankChange: 0, team: TEAM_MAP.SS, gamesPlayed: 144, wins: 83, losses: 58, draws: 3, winRate: 0.589, gameBehind: 8.0, recent10: '4승 1패', streak: '2연승' },
+    { rank: 3, rankChange: 0, team: TEAM_MAP.HT, gamesPlayed: 144, wins: 79, losses: 63, draws: 2, winRate: 0.556, gameBehind: 12.5, recent10: '3승 2패', streak: '1승' },
+    { rank: 4, rankChange: 0, team: TEAM_MAP.LG, gamesPlayed: 144, wins: 78, losses: 65, draws: 1, winRate: 0.545, gameBehind: 14.0, recent10: '2승 3패', streak: '1패' },
+    { rank: 5, rankChange: 0, team: TEAM_MAP.OB, gamesPlayed: 144, wins: 73, losses: 66, draws: 5, winRate: 0.525, gameBehind: 17.0, recent10: '3승 2패', streak: '2연승' },
+    { rank: 6, rankChange: 0, team: TEAM_MAP.SK, gamesPlayed: 144, wins: 65, losses: 74, draws: 5, winRate: 0.468, gameBehind: 25.0, recent10: '3승 2패', streak: '1승' },
+    { rank: 7, rankChange: 0, team: TEAM_MAP.LT, gamesPlayed: 144, wins: 64, losses: 77, draws: 3, winRate: 0.454, gameBehind: 27.0, recent10: '2승 3패', streak: '1패' },
+    { rank: 8, rankChange: 0, team: TEAM_MAP.NC, gamesPlayed: 144, wins: 64, losses: 78, draws: 2, winRate: 0.451, gameBehind: 27.5, recent10: '1승 4패', streak: '2연패' },
+    { rank: 9, rankChange: 0, team: TEAM_MAP.HH, gamesPlayed: 144, wins: 57, losses: 83, draws: 4, winRate: 0.407, gameBehind: 33.5, recent10: '2승 3패', streak: '1패' },
+    { rank: 10, rankChange: 0, team: TEAM_MAP.WO, gamesPlayed: 144, wins: 50, losses: 90, draws: 4, winRate: 0.357, gameBehind: 40.5, recent10: '2승 3패', streak: '1패' },
   ];
 
   return NextResponse.json({

@@ -26,7 +26,11 @@ export function computeSeasonTitleHolders(
   const out: TitleHolderItem[] = [];
 
   if (hitters.length > 0) {
-    const byAvg = [...hitters].sort((a, b) => b.avg - a.avg || b.hits - a.hits)[0];
+    // 비율 타이틀(타율·OPS)은 규정 타석 충족자(qualified)를 우선하고, 누적 타이틀(홈런·타점·도루·WAR)은 전체 타자를 대상으로 한다.
+    const qualifiedHitters = hitters.filter((h) => h.qualified);
+    const rateHitters = qualifiedHitters.length > 0 ? qualifiedHitters : hitters;
+
+    const byAvg = [...rateHitters].sort((a, b) => b.avg - a.avg || b.hits - a.hits)[0];
     const byHr = [...hitters].sort((a, b) => b.homeRuns - a.homeRuns || b.ops - a.ops)[0];
     const byRbi = [...hitters].sort((a, b) => b.rbi - a.rbi || b.ops - a.ops)[0];
     const bySteals = [...hitters].sort((a, b) => b.steals - a.steals || b.avg - a.avg)[0];
@@ -82,7 +86,7 @@ export function computeSeasonTitleHolders(
         subLabel: `OPS ${rate(byHitWar.ops)} · ${byHitWar.homeRuns}홈런`,
       });
     } else {
-      const byOps = [...hitters].sort((a, b) => b.ops - a.ops)[0];
+      const byOps = [...rateHitters].sort((a, b) => b.ops - a.ops)[0];
       out.push({
         category: 'OPS 1위',
         group: '타격 타이틀',
@@ -96,7 +100,12 @@ export function computeSeasonTitleHolders(
   }
 
   if (pitchers.length > 0) {
-    const byEra = [...pitchers].sort((a, b) => a.era - b.era || a.whip - b.whip)[0];
+    // 비율 타이틀(평균자책·WHIP)은 규정 이닝 충족자(qualified)를 우선하고,
+    // 누적 타이틀(다승·탈삼진·세이브·WAR)은 불펜·마무리까지 포함한 전체 투수에서 산출한다.
+    const qualifiedPitchers = pitchers.filter((p) => p.qualified);
+    const ratePitchers = qualifiedPitchers.length > 0 ? qualifiedPitchers : pitchers;
+
+    const byEra = [...ratePitchers].sort((a, b) => a.era - b.era || a.whip - b.whip)[0];
     const byWins = [...pitchers].sort((a, b) => b.wins - a.wins || a.era - b.era)[0];
     const byK = [...pitchers].sort((a, b) => b.strikeouts - a.strikeouts || a.era - b.era)[0];
     const bySaves = [...pitchers].sort((a, b) => b.saves - a.saves || a.era - b.era)[0];
@@ -152,7 +161,7 @@ export function computeSeasonTitleHolders(
         subLabel: `${byPitWar.wins}승 ${byPitWar.losses}패 · ERA ${byPitWar.era.toFixed(2)}`,
       });
     } else {
-      const byWhip = [...pitchers].sort((a, b) => a.whip - b.whip || a.era - b.era)[0];
+      const byWhip = [...ratePitchers].sort((a, b) => a.whip - b.whip || a.era - b.era)[0];
       out.push({
         category: 'WHIP 1위',
         group: '투구 타이틀',

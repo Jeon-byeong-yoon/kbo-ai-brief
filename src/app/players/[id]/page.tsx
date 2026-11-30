@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { BattingCareer, PitchingCareer, AdvancedNote } from '@/components/players/CareerTables';
+import {
+  PlayerAgingCurveCard,
+  PlayerPercentileCard,
+} from '@/components/players/PlayerAnalytics';
 import { PlayerCareer } from '@/types/player-career';
 
 const Meta: React.FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -100,6 +104,12 @@ export default function PlayerPage({ params }: { params: Promise<{ id: string }>
                 {player.weight > 0 && <Meta label="체중" value={`${player.weight}kg`} />}
               </div>
             </section>
+
+            {player.latestPercentiles && (
+              <PlayerPercentileCard report={player.latestPercentiles} playerName={player.name} />
+            )}
+
+            <PlayerAgingCurveCard player={player} />
 
             <BattingCareer rows={player.batting} total={player.battingTotal} />
             <PitchingCareer rows={player.pitching} total={player.pitchingTotal} />

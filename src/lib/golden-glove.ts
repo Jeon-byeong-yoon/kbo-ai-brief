@@ -1,18 +1,27 @@
 import { SeasonHitterRecord, SeasonPitcherRecord, SeasonRecords } from '@/types/season';
+import { resolveHitterPosition } from '@/lib/player-positions';
 
 export type GoldenGloveSlotId =
   | 'P'
   | 'C'
-  | 'IF1'
-  | 'IF2'
-  | 'IF3'
-  | 'IF4'
+  | '1B'
+  | '2B'
+  | '3B'
+  | 'SS'
   | 'OF1'
   | 'OF2'
   | 'OF3'
   | 'DH';
 
-export type GoldenGloveCategoryKey = 'PITCHER' | 'CATCHER' | 'INFIELD' | 'OUTFIELD' | 'DH';
+export type GoldenGloveCategoryKey =
+  | 'PITCHER'
+  | 'CATCHER'
+  | 'FIRST_BASE'
+  | 'SECOND_BASE'
+  | 'THIRD_BASE'
+  | 'SHORTSTOP'
+  | 'OUTFIELD'
+  | 'DH';
 
 export interface GoldenGloveCandidate {
   playerId: string;
@@ -56,14 +65,28 @@ const rate = (n: number) => n.toFixed(3).replace(/^0/, '');
 
 function hitterScore(h: SeasonHitterRecord, useWar: boolean): number {
   if (useWar) return h.war;
-  // 2016년 이전처럼 타자 WAR 이 없는 시즌은 OPS 와 홈런·타점 기여도로 정렬한다.
   return Number((h.ops * 5 + h.homeRuns * 0.04 + h.rbi * 0.015).toFixed(2));
 }
 
 function pitcherScore(p: SeasonPitcherRecord, useWar: boolean): number {
   if (useWar) return p.war;
-  // 2013년 이전처럼 투수 WAR 도 없는 시즌은 평균자책·다승·탈삼진으로 정렬한다.
   return Number((Math.max(0, 6 - p.era) * 1.2 + p.wins * 0.18 + p.saves * 0.1 + p.strikeouts * 0.01).toFixed(2));
+}
+
+function normalizedPosition(h: SeasonHitterRecord): string {
+  const pos = h.position;
+  if (
+    pos === '포수' ||
+    pos === '1루수' ||
+    pos === '2루수' ||
+    pos === '3루수' ||
+    pos === '유격수' ||
+    pos === '외야수' ||
+    pos === '지명타자'
+  ) {
+    return pos;
+  }
+  return resolveHitterPosition(h.name);
 }
 
 function toHitterCandidate(
@@ -115,12 +138,15 @@ function toPitcherCandidate(p: SeasonPitcherRecord, useWar: boolean): GoldenGlov
 }
 
 /**
- * 한 시즌의 기록에서 KBO 골든글러브 10개 포지션 슬롯(투수 1, 포수 1, 내야수 4, 외야수 3, 지명타자 1)과
- * 시즌 MVP 레이스 Top 5를 산출한다.
- *
- * 네이버 선수 프로필의 포지션은 '투수', '포수', '내야수', '외야수' 4분류이므로:
- *  - 투수 상위 1명, 포수 상위 1명, 내야수 상위 4명(1B·2B·3B·SS), 외야수 상위 3명(LF·CF·RF)을 먼저 선발하고
- *  - 남은 야수 중 공격 생산력(WAR / OPS)이 가장 높은 1명을 지명타자(DH) 슬롯으로 배정한다.
+ * KBO 실제 골든글러브 8개 부문·10명 정원 규격 그대로 수상 유력 후보를 선발한다:
+ *  - 투수 (1명)
+ *  - 포수 (1명)
+ *  - 1루수 (1명)
+ *  - 2루수 (1명)
+ *  - 3루수 (1명)
+ *  - 유격수 (1명)
+ *  - 외야수 (3명)
+ *  - 지명타자 (1명 · 위 수비 포지션 수상자 8명을 제외한 전체 야수 중 최고 공격 생산력 1명)
  */
 export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace {
   const hasHitterWar = records.hitters.some((h) => h.war > 0);
@@ -131,20 +157,19 @@ export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace
     .map((p) => toPitcherCandidate(p, hasPitcherWar))
     .sort((a, b) => b.score - a.score);
 
-  const catchers = records.hitters
-    .filter((h) => h.position === '포수')
-    .map((h) => toHitterCandidate(h, '포수', hasHitterWar))
-    .sort((a, b) => b.score - a.score);
+  const byFieldPos = (targetPos: string) =>
+    records.hitters
+      .filter((h) => normalizedPosition(h) === targetPos)
+      .map((h) => toHitterCandidate(h, targetPos, hasHitterWar))
+      .sort((a, b) => b.score - a.score);
 
-  const infielders = records.hitters
-    .filter((h) => (h.position ?? '내야수') === '내야수')
-    .map((h) => toHitterCandidate(h, '내야수', hasHitterWar))
-    .sort((a, b) => b.score - a.score);
-
-  const outfielders = records.hitters
-    .filter((h) => h.position === '외야수')
-    .map((h) => toHitterCandidate(h, '외야수', hasHitterWar))
-    .sort((a, b) => b.score - a.score);
+  const catchers = byFieldPos('포수');
+  const firstBasemen = byFieldPos('1루수');
+  const secondBasemen = byFieldPos('2루수');
+  const thirdBasemen = byFieldPos('3루수');
+  const shortstops = byFieldPos('유격수');
+  const outfielders = byFieldPos('외야수');
+  const primaryDhs = byFieldPos('지명타자');
 
   const selectedIds = new Set<string>();
   const pickTop = (list: GoldenGloveCandidate[], count: number): GoldenGloveCandidate[] => {
@@ -161,14 +186,19 @@ export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace
 
   const pWinners = pickTop(pitchers, 1);
   const cWinners = pickTop(catchers, 1);
-  const ifWinners = pickTop(infielders, 4);
+  const fbWinners = pickTop(firstBasemen, 1);
+  const sbWinners = pickTop(secondBasemen, 1);
+  const tbWinners = pickTop(thirdBasemen, 1);
+  const ssWinners = pickTop(shortstops, 1);
   const ofWinners = pickTop(outfielders, 3);
 
-  // 지명타자(DH): 위 9명에 뽑히지 않은 전체 타자 중 WAR(또는 OPS) 상위권
-  const dhPool = records.hitters
-    .filter((h) => !selectedIds.has(h.playerId))
+  // 지명타자(DH): 주 포지션이 '지명타자'인 후보(강백호·최형우·김재환·홍성흔 등)를 우선 선발하며,
+  // 해당 시즌에 등록된 전문 지명타자가 부족할 때만 미선발 타자로 보충한다.
+  const fallbackDhPool = records.hitters
+    .filter((h) => !selectedIds.has(h.playerId) && normalizedPosition(h) !== '지명타자')
     .map((h) => toHitterCandidate(h, '지명타자', hasHitterWar))
     .sort((a, b) => b.score - a.score);
+  const dhPool = [...primaryDhs, ...fallbackDhPool];
   const dhWinners = pickTop(dhPool, 1);
 
   const categories: SeasonAwardsRace['categories'] = {
@@ -184,11 +214,29 @@ export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace
       winners: cWinners,
       runnersUp: catchers.slice(1, 5),
     },
-    INFIELD: {
-      title: '내야수 부문 (4명 · 1B/2B/3B/SS)',
-      quota: 4,
-      winners: ifWinners,
-      runnersUp: infielders.slice(4, 8),
+    FIRST_BASE: {
+      title: '1루수 부문 (1명)',
+      quota: 1,
+      winners: fbWinners,
+      runnersUp: firstBasemen.slice(1, 5),
+    },
+    SECOND_BASE: {
+      title: '2루수 부문 (1명)',
+      quota: 1,
+      winners: sbWinners,
+      runnersUp: secondBasemen.slice(1, 5),
+    },
+    THIRD_BASE: {
+      title: '3루수 부문 (1명)',
+      quota: 1,
+      winners: tbWinners,
+      runnersUp: thirdBasemen.slice(1, 5),
+    },
+    SHORTSTOP: {
+      title: '유격수 부문 (1명)',
+      quota: 1,
+      winners: ssWinners,
+      runnersUp: shortstops.slice(1, 5),
     },
     OUTFIELD: {
       title: '외야수 부문 (3명 · LF/CF/RF)',
@@ -226,29 +274,51 @@ export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace
       contenders: catchers.slice(0, 4),
     });
   }
-
-  const ifLabels: Array<[GoldenGloveSlotId, string, string]> = [
-    ['IF1', '내야수 골든글러브 #1', '내야 1위'],
-    ['IF2', '내야수 골든글러브 #2', '내야 2위'],
-    ['IF3', '내야수 골든글러브 #3', '내야 3위'],
-    ['IF4', '내야수 골든글러브 #4', '내야 4위'],
-  ];
-  ifWinners.forEach((winner, idx) => {
-    const [slotId, label, shortLabel] = ifLabels[idx];
+  if (fbWinners[0]) {
     slots.push({
-      slotId,
-      category: 'INFIELD',
-      label,
-      shortLabel,
-      winner,
-      contenders: infielders.slice(0, 7),
+      slotId: '1B',
+      category: 'FIRST_BASE',
+      label: '1루수 골든글러브',
+      shortLabel: '1루수 (1B)',
+      winner: fbWinners[0],
+      contenders: firstBasemen.slice(0, 4),
     });
-  });
+  }
+  if (sbWinners[0]) {
+    slots.push({
+      slotId: '2B',
+      category: 'SECOND_BASE',
+      label: '2루수 골든글러브',
+      shortLabel: '2루수 (2B)',
+      winner: sbWinners[0],
+      contenders: secondBasemen.slice(0, 4),
+    });
+  }
+  if (tbWinners[0]) {
+    slots.push({
+      slotId: '3B',
+      category: 'THIRD_BASE',
+      label: '3루수 골든글러브',
+      shortLabel: '3루수 (3B)',
+      winner: tbWinners[0],
+      contenders: thirdBasemen.slice(0, 4),
+    });
+  }
+  if (ssWinners[0]) {
+    slots.push({
+      slotId: 'SS',
+      category: 'SHORTSTOP',
+      label: '유격수 골든글러브',
+      shortLabel: '유격수 (SS)',
+      winner: ssWinners[0],
+      contenders: shortstops.slice(0, 4),
+    });
+  }
 
   const ofLabels: Array<[GoldenGloveSlotId, string, string]> = [
-    ['OF1', '외야수 골든글러브 #1', '외야 1위'],
-    ['OF2', '외야수 골든글러브 #2', '외야 2위'],
-    ['OF3', '외야수 골든글러브 #3', '외야 3위'],
+    ['OF1', '외야수 골든글러브 #1', '외야수 #1'],
+    ['OF2', '외야수 골든글러브 #2', '외야수 #2'],
+    ['OF3', '외야수 골든글러브 #3', '외야수 #3'],
   ];
   ofWinners.forEach((winner, idx) => {
     const [slotId, label, shortLabel] = ofLabels[idx];
@@ -275,7 +345,7 @@ export function computeGoldenGloveRace(records: SeasonRecords): SeasonAwardsRace
 
   // 시즌 MVP 레이스 Top 5 (투수 + 타자 통합 WAR/점수 상위 5명)
   const allCandidates = [
-    ...records.hitters.map((h) => toHitterCandidate(h, h.position ?? '야수', hasHitterWar)),
+    ...records.hitters.map((h) => toHitterCandidate(h, normalizedPosition(h), hasHitterWar)),
     ...pitchers,
   ].sort((a, b) => b.score - a.score);
 

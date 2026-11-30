@@ -12,33 +12,38 @@ import {
 import { TeamBadge } from '@/components/ui/TeamBadge';
 
 /**
- * 야구장 다이아몬드 위 10개 골든글러브 슬롯의 좌표 (백분율 %).
- * 외야 3명(좌·중·우), 내야 4명(3루·유격·2루·1루 위치), 투수(마운드), 포수(홈), 지명타자(우측 더그아웃).
+ * 야구장 다이아몬드 위 10개 골든글러브 슬롯의 실제 수비 위치 좌표 (백분율 %).
+ * - 외야 3명: 좌익(OF1), 중견(OF2), 우익(OF3)
+ * - 내야 4명: 3루수(3B, 좌측 베이스), 유격수(SS, 2-3루 사이), 2루수(2B, 1-2루 사이), 1루수(1B, 우측 베이스)
+ * - 배터리 & 지명타자: 투수(P, 마운드), 포수(C, 홈플레이트), 지명타자(DH, 우측 하단 더그아웃)
  */
 const FIELD_COORDS: Record<GoldenGloveSlotId, { left: string; top: string }> = {
-  OF2: { left: '50%', top: '14%' }, // 중견 위치 (외야 1위/2위)
-  OF1: { left: '20%', top: '24%' }, // 좌익 위치
-  OF3: { left: '80%', top: '24%' }, // 우익 위치
-  IF2: { left: '35%', top: '44%' }, // 유격 위치
-  IF3: { left: '65%', top: '44%' }, // 2루 위치
-  IF4: { left: '20%', top: '61%' }, // 3루 위치
-  IF1: { left: '80%', top: '61%' }, // 1루 위치
-  P: { left: '50%', top: '58%' },   // 투수 마운드
-  C: { left: '50%', top: '84%' },   // 포수 홈플레이트
-  DH: { left: '84%', top: '84%' },  // 지명타자
+  OF2: { left: '50%', top: '14%' }, // 중견 위치 (외야 2)
+  OF1: { left: '20%', top: '24%' }, // 좌익 위치 (외야 1)
+  OF3: { left: '80%', top: '24%' }, // 우익 위치 (외야 3)
+  SS: { left: '34%', top: '43%' },  // 유격수 (2루-3루 간)
+  '2B': { left: '66%', top: '43%' }, // 2루수 (1루-2루 간)
+  '3B': { left: '19%', top: '61%' }, // 3루수 (좌측 3루 베이스)
+  '1B': { left: '81%', top: '61%' }, // 1루수 (우측 1루 베이스)
+  P: { left: '50%', top: '58%' },    // 투수 (마운드)
+  C: { left: '50%', top: '84%' },    // 포수 (홈플레이트)
+  DH: { left: '84%', top: '84%' },   // 지명타자 (더그아웃)
 };
 
 const CATEGORY_ORDER: readonly GoldenGloveCategoryKey[] = [
   'PITCHER',
   'CATCHER',
-  'INFIELD',
+  'FIRST_BASE',
+  'SECOND_BASE',
+  'THIRD_BASE',
+  'SHORTSTOP',
   'OUTFIELD',
   'DH',
 ];
 
 export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records }) => {
   const race = useMemo(() => computeGoldenGloveRace(records), [records]);
-  const [selectedSlotId, setSelectedSlotId] = useState<GoldenGloveSlotId>('IF1');
+  const [selectedSlotId, setSelectedSlotId] = useState<GoldenGloveSlotId>('3B');
 
   const activeSlot: GoldenGloveSlot | undefined =
     race.slots.find((s) => s.slotId === selectedSlotId) ?? race.slots[0];
@@ -137,13 +142,15 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
         <div className="flex flex-col justify-between rounded-control border border-line bg-surface2/35 p-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div>
-              <span className="text-xs font-semibold text-accent">골든글러브 베스트 10 포메이션</span>
+              <span className="text-xs font-semibold text-accent">
+                KBO 골든글러브 8개 부문 · 베스트 10 포메이션
+              </span>
               <h3 className="text-[15.5px] font-bold tracking-[-0.025em] text-fg">
-                포지션별 최고 {race.hasWar ? 'WAR' : '성적'} 수상 유력 라인업
+                투수·포수·1루·2루·3루·유격수·외야(3)·지명타자 최고 {race.hasWar ? 'WAR' : '성적'} 라인업
               </h3>
             </div>
             <span className="text-[11px] text-fg3">
-              카드를 클릭하면 우측에서 부문별 경합 후보를 비교합니다
+              포지션을 클릭하면 우측에서 부문별 경합 후보를 비교합니다
             </span>
           </div>
 
@@ -270,7 +277,7 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
           </div>
 
           <p className="mt-2.5 text-2xs leading-relaxed text-fg3">
-            네이버 선수 기록의 포지션 분류(투수·포수·내야수·외야수)를 기준으로 투수 1명, 포수 1명, 내야수 상위 4명(1B·2B·3B·SS 쿼터), 외야수 상위 3명(LF·CF·RF 쿼터)을 선발하고, 남은 야수 중 최고 공격 생산력 선수를 지명타자(DH)로 배정했습니다.
+            KBO 골든글러브 실제 시상 부문(투수 1 · 포수 1 · 1루수 1 · 2루수 1 · 3루수 1 · 유격수 1 · 외야수 3 · 지명타자 1)에 맞춰 각 선수의 실제 주 수비 포지션별로 선발했습니다.
           </p>
         </div>
 
@@ -290,18 +297,21 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
                 </span>
               </div>
 
-              {/* 다른 부문 빠른 전환 탭 */}
+              {/* 8개 부문 빠른 전환 탭 */}
               <div className="mt-3 flex flex-wrap gap-1">
                 {CATEGORY_ORDER.map((catKey) => {
                   const firstSlot = race.slots.find((s) => s.category === catKey);
                   if (!firstSlot) return null;
                   const active = activeSlot.category === catKey;
                   const labelMap: Record<GoldenGloveCategoryKey, string> = {
-                    PITCHER: '투수 (1)',
-                    CATCHER: '포수 (1)',
-                    INFIELD: '내야수 (4)',
-                    OUTFIELD: '외야수 (3)',
-                    DH: '지명타자 (1)',
+                    PITCHER: '투수',
+                    CATCHER: '포수',
+                    FIRST_BASE: '1루수',
+                    SECOND_BASE: '2루수',
+                    THIRD_BASE: '3루수',
+                    SHORTSTOP: '유격수',
+                    OUTFIELD: '외야수(3)',
+                    DH: '지명타자',
                   };
                   return (
                     <button
@@ -361,7 +371,9 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
                               >
                                 {cand.name}
                               </Link>
-                              <span className="text-xs text-fg3">{cand.team}</span>
+                              <span className="text-xs text-fg3">
+                                {cand.team} · {cand.positionLabel}
+                              </span>
                               <span
                                 className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold ${
                                   isWinner
@@ -406,7 +418,7 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
           ) : null}
 
           <div className="mt-4 rounded-control border border-line bg-surface px-3.5 py-2.5 text-[11.5px] leading-relaxed text-fg3">
-            선수 이름을 클릭하면 해당 선수의 통산 연도별 커리어와 시대 보정 지표(`ERA+` / `OPS+`) 상세 페이지로 이동합니다.
+            선수 이름을 클릭하면 해당 선수의 통산 연도별 커리어와 리그 상위 % 백분위 및 에이징 커브 상세 페이지로 이동합니다.
           </div>
         </div>
       </div>

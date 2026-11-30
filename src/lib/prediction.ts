@@ -1,4 +1,4 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { ChampionshipPrediction, TeamOutcome, TeamStrength } from '@/types/prediction';
 
 /**
@@ -27,9 +27,7 @@ const num = (v: unknown): number => {
 };
 
 async function fetchJson(url: string, revalidate: number) {
-  const res = await fetch(url, { headers: NAVER_HEADERS, next: { revalidate } });
-  if (!res.ok) throw new Error(`naver ${res.status}`);
-  return res.json();
+  return fetchNaverJson(url, { revalidate });
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

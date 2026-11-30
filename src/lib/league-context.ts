@@ -1,4 +1,4 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { inningsToOuts } from '@/lib/player-career';
 
 type Raw = Record<string, any>;
@@ -18,12 +18,9 @@ export interface LeagueYear {
 
 async function fetchPlayers(year: number, type: 'HITTER' | 'PITCHER', isCurrent: boolean) {
   const url = `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=${type}&pageSize=500`;
-  const res = await fetch(url, {
-    headers: NAVER_HEADERS,
-    next: { revalidate: isCurrent ? REVALIDATE.daily : REVALIDATE.archived },
+  const json = await fetchNaverJson(url, {
+    revalidate: isCurrent ? REVALIDATE.daily : REVALIDATE.archived,
   });
-  if (!res.ok) throw new Error(`naver ${res.status}`);
-  const json = await res.json();
   return (json?.result?.seasonPlayerStats ?? []) as Raw[];
 }
 

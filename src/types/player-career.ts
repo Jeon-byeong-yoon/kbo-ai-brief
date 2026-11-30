@@ -63,6 +63,23 @@ export interface CareerPitchingSeason {
   eraPlus: number | null;
 }
 
+export interface PlayerPercentileMetric {
+  key: string;
+  label: string;
+  valueLabel: string;
+  /** 1~99 (99 = 리그 상위 1% 최정상) */
+  percentile: number;
+  rank: number;
+  totalPool: number;
+}
+
+export interface PlayerSeasonPercentileReport {
+  year: number;
+  playerType: 'HITTER' | 'PITCHER';
+  qualificationNote: string;
+  metrics: PlayerPercentileMetric[];
+}
+
 export interface PlayerCareer {
   playerId: string;
   name: string;
@@ -81,6 +98,8 @@ export interface PlayerCareer {
   pitchingTotal: CareerPitchingSeason | null;
   /** 고급 지표가 없는 시즌이 커리어에 포함돼 있는지 */
   hasPreAdvancedSeasons: boolean;
+  /** 가장 최근 시즌의 리그 내 백분위 스카우팅 리포트 */
+  latestPercentiles?: PlayerSeasonPercentileReport | null;
   /**
    * 네이버가 아니라 사람이 넣은 기록인지. 2007년 이전 선수를 나중에 끼워 넣을 자리다.
    * true 면 화면에 출처를 함께 표시한다.

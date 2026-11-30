@@ -1,4 +1,5 @@
-import { NAVER_HEADERS } from '@/lib/naver';
+import { fetchNaverJson } from '@/lib/naver';
+import { resolveHitterPosition } from '@/lib/player-positions';
 import { BatterLeader, PitcherLeader, PlayerSearchResult } from '@/types/kbo';
 
 const NAVER_PLAYER_STATS_URL =
@@ -100,16 +101,10 @@ const fullTeamName = (player: NaverSeasonPlayerStat) =>
  * 상위권만 들어가서 양현종처럼 성적이 중간인 선수가 아예 검색되지 않는다.
  */
 async function fetchPlayerType(playerType: 'PITCHER' | 'HITTER') {
-  const response = await fetch(`${NAVER_PLAYER_STATS_URL}?playerType=${playerType}&pageSize=500`, {
-    headers: NAVER_HEADERS,
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    throw new Error(`Naver player stats request failed: ${playerType} ${response.status}`);
-  }
-
-  const json = (await response.json()) as NaverPlayersResponse;
+  const json = await fetchNaverJson<NaverPlayersResponse>(
+    `${NAVER_PLAYER_STATS_URL}?playerType=${playerType}&pageSize=500`,
+    { noStore: true },
+  );
   const players = json.result?.seasonPlayerStats;
   if (!json.success || !Array.isArray(players) || players.length === 0) {
     throw new Error(`Naver player stats response is empty: ${playerType}`);
@@ -161,7 +156,7 @@ export async function fetchLivePlayerData(): Promise<LivePlayerData> {
       name: player.playerName,
       team: fullTeamName(player),
       teamCode: TEAM_CODES[player.teamId] ?? player.teamId,
-      position: parsePosition(player.profile, '야수'),
+      position: resolveHitterPosition(player.playerName, player.profile),
       playerType: 'BATTER' as const,
       seasonYear: player.year,
       stats: [

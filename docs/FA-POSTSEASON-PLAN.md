@@ -123,11 +123,14 @@ flowchart LR
   - `src/lib/fa-market.ts` (`simulateFASignings`) & `src/app/fa/page.tsx` (`FAGMSimulatorSection`): 구단을 선택하고 내부 미계약 FA 잔류/이탈 및 외부 미계약 FA 영입을 조합하면 5대 포지션별 WAR 및 리그 순위 변화, 144경기 환산 예상 승수 증감, 발생 보호선수(20인/25인 외) 보상 부담을 즉시 시뮬레이션하는 인터랙티브 기능 구현
 - [x] **7단계 — 연도별 기록실(`/records`) 시즌 타이틀 홀더 & 포스트시즌 우승·확률 복기 연동 쇼케이스 (`4d437bf`)**
   - `src/components/records/SeasonTitleHolders.tsx` & `src/app/records/page.tsx` & `src/lib/season-records.ts`: 2008~2026 각 시즌의 타격 5대 타이틀(타율·홈런·타점·도루·타자 WAR/OPS 1위)과 투구 5대 타이틀(평균자책·다승·탈삼진·세이브·투수 WAR/WHIP 1위) 수상자 쇼케이스 카드 구현 및 해당 연도 포스트시즌 대진표·우승 확률 복기로 즉시 연결
-- [x] **8단계 (추가 고도화 1번) — 골든글러브 베스트 10 야구장 다이아몬드 포메이션 뷰 & 시즌 MVP 레이스**
-  - `src/lib/golden-glove.ts` & `src/lib/golden-glove.test.ts`: 네이버 선수 프로필의 포지션(`투수/포수/내야수/외야수`)과 WAR(미제공 연도는 OPS/ERA 기여도 점수)를 기반으로 KBO 골든글러브 10개 정원 슬롯(투수 1 · 포수 1 · 내야수 4 · 외야수 3 · 지명타자 1)을 중복 없이 선발하고, 투·타 통합 시즌 MVP 레이스 Top 5 및 부문별 차점 경합 후보를 산출
-  - `src/components/records/GoldenGloveField.tsx` & `src/app/records/page.tsx`: 기록실에 `골든글러브 · MVP` 탭(`/records?tab=GOLDEN_GLOVE`)을 추가하여 야구장 그라운드 SVG 위에 베스트 10 라인업을 배치하고, 포지션 노드를 클릭하면 우측 패널에서 부문별 수상 유력 후보와 차점 경합자들의 5대 핵심 지표를 비교
-- [ ] **다음 예정 단계 (추가 고도화 2~5번)**
-  - 2번: 선수 상세 페이지(`/players/[id]`) 연도별 WAR/OPS+/ERA+ 에이징 커브 그래프 & 리그 상위 % 백분위 바
+- [x] **8단계 (추가 고도화 1번) — 골든글러브 베스트 10 야구장 다이아몬드 포메이션 뷰 & 시즌 MVP 레이스 (`ea8732b` + 2026 최종 성적·포지션 전수 동기화)**
+  - `src/lib/player-positions.ts`: KBO 공식 수비 기록(포지션별 수비 이닝) 및 골든글러브 후보 기준과 100% 일치하도록 선수별 실제 주 포지션(`1루수/2루수/3루수/유격수/외야수/포수/지명타자`) 단일 사전을 구축하여 네이버 프로필에 내야수로 잘못 등록된 외야수(`힐리어드`, `김지찬`, `문현빈`), 1루 전향 선수(`김현수`, `김태연`), 전문 지명타자(`강백호`, `최형우`, `김재환`) 및 내야 세부 포지션(`1루수 오스틴/디아즈`, `2루수 박민우`, `3루수 김도영/노시환`, `유격수 박성한/김주원`)을 정확히 분리
+  - `src/lib/golden-glove.ts` & `src/components/records/GoldenGloveField.tsx`: 골든글러브 8개 부문(`투수 1 · 포수 1 · 1루수 1 · 2루수 1 · 3루수 1 · 유격수 1 · 외야수 3 · 지명타자 1`)을 실제 수비 위치에 맞춰 선발하며, 외야수(`레이예스` 등)가 지명타자 슬롯으로 잘못 분류되지 않도록 전문 지명타자(`강백호`, `최형우`, `김재환` 등)를 지명타자 부문에 우선 배정
+  - `src/lib/season-records.ts` & `src/components/records/SeasonTitleHolders.tsx` & `src/lib/fa-market.ts`: 규정 이닝(144이닝) 미충족 구원·마무리 투수가 제외되어 `곽빈 0세이브`가 세이브 1위로 표시되던 버그와 9월 말 구 캐시(133경기 시점) 문제를 해결하고, 2026 시즌 144경기 최종 성적(홈런왕 `김도영 45홈런`, 타점왕 `힐리어드 139타점`, 타율왕 `구자욱 .371`, 도루왕 `박민우 50도루`, 타자 WAR 1위 `오스틴 41홈런 WAR 8.72`, `디아즈 26홈런 129타점`, `레이예스 211안타 18홈런`, 다승 공동 1위 `고영표·임찬규 15승`, 세이브왕 `김재윤 35세이브`, 평균자책·탈삼진 1위 `곽빈 ERA 2.24 197K`)을 전 화면에 동기화
+- [x] **9단계 (추가 고도화 2번) — 선수 상세 페이지(`/players/[id]`) 연도별 에이징 커브 그래프 & 리그 상위 % 백분위 게이지 바**
+  - `src/lib/player-career.ts` & `src/types/player-career.ts`: 선수의 가장 최근 시즌 성적을 동일 시즌 리그 동료 선수 풀(타자 50타석 이상, 투수 20이닝 이상)과 비교해 6대 지표별 리그 순위와 백분위(`1~99`, `ERA`/`WHIP` 역방향 보정 포함)를 산출하는 `calculateMetricPercentile` / `buildSeasonPercentileReport` 추가
+  - `src/components/players/PlayerAnalytics.tsx` & `src/app/players/[id]/page.tsx`: 리그 중앙값(50%) 기준선과 상위 % 배지를 갖춘 `PlayerPercentileCard` 및 연도별 `WAR` / `시대 보정 ERA+·OPS+` / `ERA·OPS` 3종 전환 SVG 성장 곡선 차트(`PlayerAgingCurveCard`) 구현
+- [ ] **다음 예정 단계 (추가 고도화 3~5번)**
   - 3번: 연도·구단 간 가상 포스트시즌 시리즈 승률 시뮬레이터
   - 4번: 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동
   - 5번: `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트

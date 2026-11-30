@@ -1,13 +1,16 @@
-import { NAVER_HEADERS, REVALIDATE } from '@/lib/naver';
+import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import {
   ADVANCED_FROM,
   CAREER_FROM,
   CareerBattingSeason,
   CareerPitchingSeason,
   PlayerCareer,
+  PlayerPercentileMetric,
+  PlayerSeasonPercentileReport,
 } from '@/types/player-career';
 import { findTeam } from '@/lib/team-assets';
 import { fetchLeagueContext, LeagueYear } from '@/lib/league-context';
+import { resolveHitterPosition } from '@/lib/player-positions';
 
 /** 네이버가 KBO 기록을 주는 첫 시즌 */
 export const FIRST_SEASON = CAREER_FROM;
@@ -47,13 +50,9 @@ export function outsToInnings(outs: number): string {
 
 async function fetchSeason(year: number, type: 'HITTER' | 'PITCHER', isCurrent: boolean) {
   const url = `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=${type}&pageSize=500`;
-  const res = await fetch(url, {
-    headers: NAVER_HEADERS,
-    // 끝난 시즌은 더 바뀌지 않는다. 진행 중인 시즌만 짧게 잡는다.
-    next: { revalidate: isCurrent ? REVALIDATE.season : REVALIDATE.archived },
+  const json = await fetchNaverJson(url, {
+    revalidate: isCurrent ? REVALIDATE.season : REVALIDATE.archived,
   });
-  if (!res.ok) throw new Error(`naver ${res.status}`);
-  const json = await res.json();
   return (json?.result?.seasonPlayerStats ?? []) as Raw[];
 }
 
@@ -258,6 +257,208 @@ export function opsPlus(
   return (obp / baseObp + slg / baseSlg - 1) * 100;
 }
 
+const rate = (n: number) => n.toFixed(3).replace(/^0/, '');
+
+/**
+ * 한 시즌 동료 선수 풀에서 특정 선수의 각 지표별 리그 상위 백분위(1~99)와 순위를 계산한다.
+ * higherIsBetter=false 면(ERA, WHIP 등) 값이 낮을수록 백분위가 높다.
+ */
+export function calculateMetricPercentile(
+  values: number[],
+  targetValue: number,
+  higherIsBetter = true,
+): { percentile: number; rank: number; totalPool: number } {
+  const totalPool = values.length;
+  if (totalPool <= 1) return { percentile: 50, rank: 1, totalPool: Math.max(1, totalPool) };
+
+  const sorted = [...values].sort((a, b) => (higherIsBetter ? b - a : a - b));
+  const betterCount = values.filter((v) =>
+    higherIsBetter ? v > targetValue : v < targetValue,
+  ).length;
+  const equalCount = values.filter((v) => v === targetValue).length;
+  const rank = betterCount + 1;
+
+  // 나보다 뒤처진 선수 비율 + 동률의 절반을 백분위(1~99)로 환산한다.
+  const worseCount = totalPool - betterCount - equalCount;
+  const rawPct = ((worseCount + (equalCount - 1) * 0.5) / Math.max(1, totalPool - 1)) * 100;
+  const percentile = Math.max(1, Math.min(99, Math.round(rawPct)));
+
+  return { percentile, rank: Math.min(totalPool, Math.max(1, sorted.indexOf(targetValue) + 1 || rank)), totalPool };
+}
+
+export function buildSeasonPercentileReport(
+  year: number,
+  playerType: 'HITTER' | 'PITCHER',
+  seasonPool: Raw[],
+  playerId: string,
+): PlayerSeasonPercentileReport | null {
+  const me = seasonPool.find((r) => String(r.playerId) === playerId);
+  if (!me) return null;
+
+  if (playerType === 'HITTER') {
+    // 최소 50타석 이상 소화한 타자 풀(또는 내가 50타석 미만이면 20경기 이상 풀)과 비교
+    const minAb = num(me.hitterAb) >= 50 ? 50 : 15;
+    const pool = seasonPool.filter(
+      (r) => num(r.hitterAb) >= minAb || String(r.playerId) === playerId,
+    );
+    if (pool.length < 5) return null;
+
+    const defs: Array<{
+      key: string;
+      label: string;
+      get: (r: Raw) => number;
+      fmt: (v: number) => string;
+      higher: boolean;
+    }> = [];
+
+    if (year >= ADVANCED_FROM && pool.some((r) => num(r.hitterWar) !== 0)) {
+      defs.push({
+        key: 'war',
+        label: 'WAR (대체선수 대비 승수)',
+        get: (r) => num(r.hitterWar),
+        fmt: (v) => v.toFixed(2),
+        higher: true,
+      });
+    }
+    defs.push(
+      {
+        key: 'ops',
+        label: 'OPS (출루율+장타율)',
+        get: (r) => num(r.hitterOps),
+        fmt: (v) => rate(v),
+        higher: true,
+      },
+      {
+        key: 'avg',
+        label: '타율 (AVG)',
+        get: (r) => num(r.hitterHra),
+        fmt: (v) => rate(v),
+        higher: true,
+      },
+      {
+        key: 'obp',
+        label: '출루율 (OBP)',
+        get: (r) => num(r.hitterObp),
+        fmt: (v) => rate(v),
+        higher: true,
+      },
+      {
+        key: 'slg',
+        label: '장타율 (SLG)',
+        get: (r) => num(r.hitterSlg),
+        fmt: (v) => rate(v),
+        higher: true,
+      },
+      {
+        key: 'hr',
+        label: '홈런 (HR)',
+        get: (r) => num(r.hitterHr),
+        fmt: (v) => `${v}개`,
+        higher: true,
+      },
+    );
+
+    const metrics: PlayerPercentileMetric[] = defs.map((d) => {
+      const myVal = d.get(me);
+      const stats = calculateMetricPercentile(pool.map(d.get), myVal, d.higher);
+      return {
+        key: d.key,
+        label: d.label,
+        valueLabel: d.fmt(myVal),
+        ...stats,
+      };
+    });
+
+    return {
+      year,
+      playerType: 'HITTER',
+      qualificationNote: `${year} 시즌 ${minAb}타석 이상 타자 ${pool.length}명 대비 백분위`,
+      metrics,
+    };
+  }
+
+  // 투수 백분위: 최소 20이닝(60아웃) 이상 소화한 투수 풀과 비교
+  const myOuts = inningsToOuts(me.pitcherInning);
+  const minOuts = myOuts >= 60 ? 60 : 15;
+  const pool = seasonPool.filter(
+    (r) => inningsToOuts(r.pitcherInning) >= minOuts || String(r.playerId) === playerId,
+  );
+  if (pool.length < 5) return null;
+
+  const defs: Array<{
+    key: string;
+    label: string;
+    get: (r: Raw) => number;
+    fmt: (v: number, r: Raw) => string;
+    higher: boolean;
+  }> = [];
+
+  if (year >= ADVANCED_FROM && pool.some((r) => num(r.pitcherWar) !== 0)) {
+    defs.push({
+      key: 'war',
+      label: 'WAR (대체선수 대비 승수)',
+      get: (r) => num(r.pitcherWar),
+      fmt: (v) => v.toFixed(2),
+      higher: true,
+    });
+  }
+  defs.push(
+    {
+      key: 'era',
+      label: '평균자책점 (ERA)',
+      get: (r) => num(r.pitcherEra),
+      fmt: (v) => v.toFixed(2),
+      higher: false, // 낮을수록 상위 %
+    },
+    {
+      key: 'whip',
+      label: '이닝당 출루허용 (WHIP)',
+      get: (r) => num(r.pitcherWhip),
+      fmt: (v) => v.toFixed(2),
+      higher: false, // 낮을수록 상위 %
+    },
+    {
+      key: 'k',
+      label: '탈삼진 (SO)',
+      get: (r) => num(r.pitcherKk),
+      fmt: (v) => `${v}개`,
+      higher: true,
+    },
+    {
+      key: 'ip',
+      label: '소화 이닝 (IP)',
+      get: (r) => inningsToOuts(r.pitcherInning),
+      fmt: (_, r) => `${outsToInnings(inningsToOuts(r.pitcherInning))}이닝`,
+      higher: true,
+    },
+    {
+      key: 'wins',
+      label: '승+세이브+홀드 기여',
+      get: (r) => num(r.pitcherWin) + num(r.pitcherSave) + num(r.pitcherHold),
+      fmt: (_, r) => `${num(r.pitcherWin)}승 ${num(r.pitcherSave)}세 ${num(r.pitcherHold)}홀`,
+      higher: true,
+    },
+  );
+
+  const metrics: PlayerPercentileMetric[] = defs.map((d) => {
+    const myVal = d.get(me);
+    const stats = calculateMetricPercentile(pool.map(d.get), myVal, d.higher);
+    return {
+      key: d.key,
+      label: d.label,
+      valueLabel: d.fmt(myVal, me),
+      ...stats,
+    };
+  });
+
+  return {
+    year,
+    playerType: 'PITCHER',
+    qualificationNote: `${year} 시즌 ${Math.round(minOuts / 3)}이닝 이상 투수 ${pool.length}명 대비 백분위`,
+    metrics,
+  };
+}
+
 /**
  * 선수 한 명의 커리어를 만든다.
  *
@@ -273,8 +474,13 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
   const jobs = years.flatMap((y) =>
     (['HITTER', 'PITCHER'] as const).map((t) =>
       fetchSeason(y, t, y >= thisYear)
-        .then((rows) => ({ type: t, rows: rows.filter((r) => String(r.playerId) === playerId) }))
-        .catch(() => ({ type: t, rows: [] as Raw[] })),
+        .then((allRows) => ({
+          year: y,
+          type: t,
+          allRows,
+          rows: allRows.filter((r) => String(r.playerId) === playerId),
+        }))
+        .catch(() => ({ year: y, type: t, allRows: [] as Raw[], rows: [] as Raw[] })),
     ),
   );
   const results = await Promise.all(jobs);
@@ -297,7 +503,25 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
   for (const r of pitching) r.eraPlus = eraPlus([r], league);
   for (const r of batting) r.opsPlus = opsPlus(r.obp, r.slg, [r], league);
 
-  // 가장 최근 시즌 기록에서 신상을 가져온다.
+  // 가장 최근 시즌 기록에서 신상과 리그 백분위 리포트를 만든다.
+  const isPrimaryPitcher = pitching.length > batting.length;
+  const primaryType: 'HITTER' | 'PITCHER' = isPrimaryPitcher ? 'PITCHER' : 'HITTER';
+  const latestPrimaryYear = isPrimaryPitcher
+    ? pitching[pitching.length - 1]?.year
+    : batting[batting.length - 1]?.year;
+  const latestPoolJob = results.find(
+    (j) => j.year === latestPrimaryYear && j.type === primaryType,
+  );
+  const latestPercentiles =
+    latestPrimaryYear && latestPoolJob
+      ? buildSeasonPercentileReport(
+          latestPrimaryYear,
+          primaryType,
+          latestPoolJob.allRows,
+          playerId,
+        )
+      : null;
+
   const latest = [...battingRaw, ...pitchingRaw].sort((a, b) => num(b.year) - num(a.year))[0];
   let profile: Raw = {};
   try {
@@ -313,10 +537,15 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
   if (pTotal) pTotal.eraPlus = eraPlus(pitching, league);
   if (bTotal) bTotal.opsPlus = opsPlus(bTotal.obp, bTotal.slg, batting, league);
 
+  const playerName = String(latest?.playerName ?? profile.name ?? '');
+  const resolvedPos = isPrimaryPitcher
+    ? '투수'
+    : resolveHitterPosition(playerName, latest?.profile);
+
   return {
     playerId,
-    name: String(latest?.playerName ?? profile.name ?? ''),
-    position: String(profile.position ?? ''),
+    name: playerName,
+    position: resolvedPos,
     backNumber: String(profile.backNumber ?? latest?.backNumber ?? ''),
     teamName: String(profile.teamName ?? latest?.teamName ?? ''),
     teamCode: team?.code ?? '',
@@ -328,5 +557,6 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
     battingTotal: bTotal,
     pitchingTotal: pTotal,
     hasPreAdvancedSeasons: [...batting, ...pitching].some((r) => r.year < ADVANCED_FROM),
+    latestPercentiles,
   };
 }
