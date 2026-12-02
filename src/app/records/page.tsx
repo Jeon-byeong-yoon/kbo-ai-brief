@@ -12,16 +12,19 @@ import { SeasonHeadToHead } from '@/components/records/SeasonHeadToHead';
 import { RankHistory } from '@/components/records/RankHistory';
 import { SeasonTitleHolders } from '@/components/records/SeasonTitleHolders';
 import { GoldenGloveField } from '@/components/records/GoldenGloveField';
+import { LeagueTrendsView } from '@/components/records/LeagueTrendsView';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { FIRST_SEASON, SeasonRecords } from '@/types/season';
 import { HeadToHead } from '@/types/head-to-head';
 import { RankHistory as RankHistoryData } from '@/types/rank-history';
+import { LeagueTrendsReport } from '@/lib/league-trends';
 
 type Tab =
   | 'TEAM_RANK'
   | 'GOLDEN_GLOVE'
-  | 'RANK_HISTORY'
+  | 'LEAGUE_TRENDS'
   | 'TEAM_STATS'
+  | 'RANK_HISTORY'
   | 'HEAD_TO_HEAD'
   | 'HITTERS'
   | 'PITCHERS';
@@ -29,6 +32,7 @@ type Tab =
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: 'TEAM_RANK', label: '팀 순위' },
   { value: 'GOLDEN_GLOVE', label: '골든글러브 · MVP' },
+  { value: 'LEAGUE_TRENDS', label: '시대 변천사' },
   { value: 'TEAM_STATS', label: '팀 기록' },
   { value: 'RANK_HISTORY', label: '순위 변동' },
   { value: 'HEAD_TO_HEAD', label: '상대전적' },
@@ -73,6 +77,10 @@ export default function RecordsPage() {
   // 순위 변동도 같은 이유로 무겁다. 탭을 열었을 때만 부른다.
   const [rankHistory, setRankHistory] = useState<RankHistoryData | null>(null);
   const [rankState, setRankState] = useState<'idle' | 'loading' | 'error'>('idle');
+
+  // 시대 변천사(2008~2026 19개 시즌 전체 집계)도 탭을 열었을 때만 한 번 부른다.
+  const [leagueTrends, setLeagueTrends] = useState<LeagueTrendsReport | null>(null);
+  const [trendsState, setTrendsState] = useState<'idle' | 'loading' | 'error'>('idle');
 
   // 관심 구단은 대시보드와 같은 저장소를 쓴다.
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
@@ -176,6 +184,37 @@ export default function RecordsPage() {
     };
   }, [tab, year, rankHistory?.year]);
 
+  useEffect(() => {
+    if (tab !== 'LEAGUE_TRENDS') return;
+    if (leagueTrends) return;
+
+    let alive = true;
+    setTrendsState('loading');
+
+    fetch('/api/seasons/trends')
+      .then((res) => res.json())
+      .then((json) => {
+        if (!alive) return;
+        if (json.success) {
+          setLeagueTrends(json.data);
+          setTrendsState('idle');
+        } else {
+          setLeagueTrends(null);
+          setTrendsState('error');
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setLeagueTrends(null);
+          setTrendsState('error');
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [tab, leagueTrends]);
+
   const years = useMemo(
     () => Array.from({ length: latestSeason - FIRST_SEASON + 1 }, (_, i) => latestSeason - i),
     [latestSeason],
@@ -270,6 +309,28 @@ export default function RecordsPage() {
               <>
                 {tab === 'TEAM_RANK' && <SeasonTeamStandings rows={records.teams} />}
                 {tab === 'GOLDEN_GLOVE' && <GoldenGloveField records={records} />}
+                {tab === 'LEAGUE_TRENDS' &&
+                  (trendsState === 'loading' ? (
+                    <div className="py-20 text-center">
+                      <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-line border-t-accent" />
+                      <p className="text-[13px] text-fg2">
+                        2008~{latestSeason} 전 시즌 리그 시대 변천사를 집계하는 중입니다
+                      </p>
+                    </div>
+                  ) : trendsState === 'error' || !leagueTrends ? (
+                    <p className="py-20 text-center text-[13px] text-fg2">
+                      연도별 리그 트렌드 데이터를 불러오지 못했습니다.
+                    </p>
+                  ) : (
+                    <LeagueTrendsView
+                      data={leagueTrends}
+                      activeYear={year}
+                      onJumpToYear={(nextYear) => {
+                        setYear(nextYear);
+                        setTab('TEAM_RANK');
+                      }}
+                    />
+                  ))}
                 {tab === 'TEAM_STATS' && <SeasonTeamStats rows={records.teams} />}
                 {tab === 'HEAD_TO_HEAD' &&
                   (h2hState === 'loading' ? (

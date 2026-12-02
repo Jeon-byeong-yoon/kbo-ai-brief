@@ -136,6 +136,12 @@ flowchart LR
 - [x] **11단계 (추가 고도화 4번) — 투수 구종 레퍼토리 & 구속 스카우팅 리포트 연동 (`/players/[id]` & `/compare`) (`716c414`)**
   - `src/lib/pitcher-repertoire.ts` & `src/lib/pitcher-repertoire.test.ts`: 네이버 스포츠 경기 프리뷰(`currentPitKindStats`) 공식 PTS 데이터로부터 KBO 투수 203명의 구종별 구사 비율(%)과 평균 구속(km/h) 데이터를 수집·정규화하고, 투수별 주무기, 패스트볼/브레이킹/오프스피드 비중, 최고·최저 구속 완급 편차(Tunnel Differential), 투구 스타일(`파워 파이어볼러`, `오프스피드 결정구형`, `싱킹 패스트볼·땅볼 유도형`, `스위퍼 조합형` 등)을 산출
   - `src/components/players/PlayerAnalytics.tsx` (`PitcherRepertoireCard`) & `src/app/players/[id]/page.tsx` & `src/app/compare/page.tsx`: 투수 상세 페이지(`/players/[id]`)에 구종 구성비 스택 바·구사율 게이지·105~158km/h 구속 스펙트럼 마커를 갖춘 스카우팅 리포트 카드를 연동하고, 선수 비교(`/compare`)에서 두 투수 비교 시 양 투수의 구종 레퍼토리와 구속을 나란히 대조하도록 확장
-- [x] **12단계 (추가 고도화 5번) — `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트**
+- [x] **12단계 (추가 고도화 5번) — `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트 (`a000605`)**
   - `src/lib/command-palette.ts` & `src/lib/command-palette.test.ts`: 주요 기능 바로가기(`골든글러브 · MVP`, `FA 스토브리그 시뮬레이터`, `왕조 드림 매치`, `우승 확률`, `선수 맞대결`), 10개 구단 상세(`/teams/[code]`), 2008~2026 전 시즌 기록실·골든글러브·포스트시즌 아카이브, 그리고 스타 선수·FA 후보·실시간 선수 검색(`/api/players/search`)을 하나로 묶는 다중 엔티티 검색 엔진 구현
   - `src/components/GlobalCommandPalette.tsx` & `src/components/Header.tsx`: 모든 페이지 상단 헤더에서 `⌘K` 버튼 클릭 또는 키보드 `Cmd + K` / `Ctrl + K` 단축키로 즉시 열리고, `↑/↓/Enter/ESC` 키보드 내비게이션과 빠른 검색 칩을 지원하는 글로벌 커맨드 팔레트 연동 완료
+- [x] **13단계 (2차 고도화 3번) — 2008~2026 KBO 리그 시대 변천사 대시보드 (타고투저 · 공인구 · ABS 전후 분석)**
+  - `src/lib/league-trends.ts` & `src/lib/league-trends.test.ts` & `src/app/api/seasons/trends/route.ts`: 2008~2026년 19개 시즌 전체 구단 공식 정규시즌 기록으로부터 경기당 양 팀 합산 득점(R/G)·홈런(HR/G)·탈삼진(K/G)·도루(SB/G), 리그 평균 타율·OPS·ERA·WHIP, 1위-최하위 승률 격차(평준화 지수)를 집계하고 4대 시대(`2008~2013 밸런스기`, `2014~2018 극심한 타고투저`, `2019~2023 공인구 하향`, `2024~2026 ABS 도입`) 평균 및 주요 변곡점 5선을 산출
+  - `src/components/records/LeagueTrendsView.tsx` & `src/app/records/page.tsx`: 기록실에 `시대 변천사` 탭(`/records?tab=LEAGUE_TRENDS`)을 추가하여 4대 시대 비교 카드, 7종 지표 전환 19개년 SVG 추이 차트(시대 음영 밴드 및 2019 공인구·2024 ABS 변곡선 포함), 19개년 전 시즌 환경 비교표를 구현
+- [ ] **다음 예정 단계 (2차 고도화 4~5번)**
+  - 4번: 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`/teams/[code]`)
+  - 5번: KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`/records`)

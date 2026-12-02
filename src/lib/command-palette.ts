@@ -39,6 +39,16 @@ const STATIC_ACTIONS: GlobalCommandItem[] = [
     keywords: ['골든글러브', 'mvp', '포메이션', '베스트10', '수상', '2026'],
   },
   {
+    id: 'act-league-trends',
+    category: 'ACTION',
+    categoryLabel: '주요 기능',
+    title: '2008~2026 KBO 리그 시대 변천사 (타고투저 · 공인구 · ABS)',
+    subtitle: '19개년 경기당 득점·홈런·OPS·ERA·탈삼진 추이 및 4대 시대별 비교',
+    href: '/records?year=2026&tab=LEAGUE_TRENDS',
+    badgeText: '시대 변천사',
+    keywords: ['시대', '변천사', '타고투저', '투고타저', '공인구', 'abs', '트렌드', '탈삼진'],
+  },
+  {
     id: 'act-fa-market',
     category: 'ACTION',
     categoryLabel: '주요 기능',
