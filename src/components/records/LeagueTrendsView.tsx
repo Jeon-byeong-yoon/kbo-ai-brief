@@ -364,10 +364,10 @@ export const LeagueTrendsView: React.FC<{
                     width={b.width}
                     height={plotH}
                     rx={4}
-                    fill={
+                    className={
                       b.tone === 'accent'
-                        ? 'rgb(var(--c-accent) / 0.06)'
-                        : 'rgb(var(--c-fg3) / 0.06)'
+                        ? 'fill-accent/[0.06]'
+                        : 'fill-fg3/[0.08]'
                     }
                   />
                   <text
