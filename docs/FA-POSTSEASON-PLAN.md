@@ -142,8 +142,9 @@ flowchart LR
 - [x] **13단계 (2차 고도화 3번) — 2008~2026 KBO 리그 시대 변천사 대시보드 (타고투저 · 공인구 · ABS 전후 분석) (`0d49c9e`)**
   - `src/lib/league-trends.ts` & `src/lib/league-trends.test.ts` & `src/app/api/seasons/trends/route.ts`: 2008~2026년 19개 시즌 전체 구단 공식 정규시즌 기록으로부터 경기당 양 팀 합산 득점(R/G)·홈런(HR/G)·탈삼진(K/G)·도루(SB/G), 리그 평균 타율·OPS·ERA·WHIP, 1위-최하위 승률 격차(평준화 지수)를 집계하고 4대 시대(`2008~2013 밸런스기`, `2014~2018 극심한 타고투저`, `2019~2023 공인구 하향`, `2024~2026 ABS 도입`) 평균 및 주요 변곡점 5선을 산출
   - `src/components/records/LeagueTrendsView.tsx` & `src/app/records/page.tsx`: 기록실에 `시대 변천사` 탭(`/records?tab=LEAGUE_TRENDS`)을 추가하여 4대 시대 비교 카드, 7종 지표 전환 19개년 SVG 추이 차트(시대 음영 밴드 및 2019 공인구·2024 ABS 변곡선 포함), 19개년 전 시즌 환경 비교표를 구현
-- [x] **14단계 (2차 고도화 4번) — 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`/teams/[code]`)**
+- [x] **14단계 (2차 고도화 4번) — 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`369edf5`)**
   - `src/lib/team-history.ts` & `src/lib/team-history.test.ts` & `src/app/api/teams/[code]/history/route.ts`: 각 구단의 2008~2026년 19개 시즌 정규·최종 순위, 한국시리즈 우승 연도, 가을야구 진출 횟수, 기간 평균 승률을 집계하고, 2017~2026 공식 WAR 제공 10개 시즌 동안 해당 구단 유니폼을 입고 포지션별(`투수·포수·1B·2B·3B·SS·외야3·지명타자`) 단일 시즌 최고 WAR을 기록한 프랜차이즈 역대 베스트 10(동일 선수 중복 제외·커리어 하이 단일 시즌 기준)을 선발
   - `src/components/teams/TeamHistorySection.tsx` & `src/app/teams/[code]/page.tsx`: 구단 상세 페이지에 순위/승률 전환 SVG 타임라인 차트(연도 점 클릭 시 해당 시즌 상세 기록으로 즉시 전환) 및 프랜차이즈 베스트 10 야구장 다이아몬드 포메이션·차점 경합 비교 패널을 연동
-- [ ] **다음 예정 단계 (2차 고도화 5번)**
-  - 5번: KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`/records`)
+- [x] **15단계 (2차 고도화 5번) — KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`/records?tab=ALL_TIME`)**
+  - `src/lib/all-time-records.ts` & `src/lib/all-time-records.test.ts` & `src/app/api/seasons/all-time/route.ts`: 2007~2026 20개 시즌 네이버 스포츠 공식 투·타 기록을 무손실(누락 시즌 자동 재시도) 집계하고, 2007년 이전 데뷔 선수(박용택·최정·최형우·강민호·류현진·송진우·이승엽·양준혁·오승환·전준호·이종범 등 100여 명)는 KBO 공식 기록실(`koreabaseball.com`)에서 전체 통산 기록을 실시간 보정(30분 서버 캐시)하여 타자 5개 부문(`안타·홈런·타점·도루·WAR`)과 투수 6개 부문(`다승·탈삼진·세이브·홀드·이닝·WAR`) 공식 통산 Top 20 및 2026 현역 대기록 카운트다운을 산출
+  - `src/components/records/AllTimeRecordsView.tsx` & `src/app/records/page.tsx` & `src/lib/command-palette.ts`: 기록실에 `통산 · 대기록` 탭 및 글로벌 검색 팔레트 바로가기를 연동하여 현역 마일스톤 카운트다운 카드, Top 3 포디움, Top 20 랭킹 테이블을 제공

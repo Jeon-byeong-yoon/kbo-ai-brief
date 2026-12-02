@@ -49,6 +49,16 @@ const STATIC_ACTIONS: GlobalCommandItem[] = [
     keywords: ['시대', '변천사', '타고투저', '투고타저', '공인구', 'abs', '트렌드', '탈삼진'],
   },
   {
+    id: 'act-all-time-records',
+    category: 'ACTION',
+    categoryLabel: '주요 기능',
+    title: 'KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 카운트다운',
+    subtitle: '2007~2026 타자·투수 통산 누적 순위 및 현역 200승·2500안타·500홈런 달성 전망',
+    href: '/records?year=2026&tab=ALL_TIME',
+    badgeText: '통산 · 대기록',
+    keywords: ['통산', '랭킹', '대기록', '마일스톤', '카운트다운', '200승', '홈런', '안타', '레전드'],
+  },
+  {
     id: 'act-fa-market',
     category: 'ACTION',
     categoryLabel: '주요 기능',

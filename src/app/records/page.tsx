@@ -13,16 +13,19 @@ import { RankHistory } from '@/components/records/RankHistory';
 import { SeasonTitleHolders } from '@/components/records/SeasonTitleHolders';
 import { GoldenGloveField } from '@/components/records/GoldenGloveField';
 import { LeagueTrendsView } from '@/components/records/LeagueTrendsView';
+import { AllTimeRecordsView } from '@/components/records/AllTimeRecordsView';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { FIRST_SEASON, SeasonRecords } from '@/types/season';
 import { HeadToHead } from '@/types/head-to-head';
 import { RankHistory as RankHistoryData } from '@/types/rank-history';
 import { LeagueTrendsReport } from '@/lib/league-trends';
+import { AllTimeRecordsReport } from '@/lib/all-time-records';
 
 type Tab =
   | 'TEAM_RANK'
   | 'GOLDEN_GLOVE'
   | 'LEAGUE_TRENDS'
+  | 'ALL_TIME'
   | 'TEAM_STATS'
   | 'RANK_HISTORY'
   | 'HEAD_TO_HEAD'
@@ -33,6 +36,7 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: 'TEAM_RANK', label: '팀 순위' },
   { value: 'GOLDEN_GLOVE', label: '골든글러브 · MVP' },
   { value: 'LEAGUE_TRENDS', label: '시대 변천사' },
+  { value: 'ALL_TIME', label: '통산 · 대기록' },
   { value: 'TEAM_STATS', label: '팀 기록' },
   { value: 'RANK_HISTORY', label: '순위 변동' },
   { value: 'HEAD_TO_HEAD', label: '상대전적' },
@@ -81,6 +85,10 @@ export default function RecordsPage() {
   // 시대 변천사(2008~2026 19개 시즌 전체 집계)도 탭을 열었을 때만 한 번 부른다.
   const [leagueTrends, setLeagueTrends] = useState<LeagueTrendsReport | null>(null);
   const [trendsState, setTrendsState] = useState<'idle' | 'loading' | 'error'>('idle');
+
+  // KBO 통산 랭킹 & 현역 대기록 카운트다운(2007~2026 20개 시즌 집계)도 탭을 열었을 때만 한 번 부른다.
+  const [allTime, setAllTime] = useState<AllTimeRecordsReport | null>(null);
+  const [allTimeState, setAllTimeState] = useState<'idle' | 'loading' | 'error'>('idle');
 
   // 관심 구단은 대시보드와 같은 저장소를 쓴다.
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
@@ -215,6 +223,37 @@ export default function RecordsPage() {
     };
   }, [tab, leagueTrends]);
 
+  useEffect(() => {
+    if (tab !== 'ALL_TIME') return;
+    if (allTime) return;
+
+    let alive = true;
+    setAllTimeState('loading');
+
+    fetch('/api/seasons/all-time')
+      .then((res) => res.json())
+      .then((json) => {
+        if (!alive) return;
+        if (json.success) {
+          setAllTime(json.data);
+          setAllTimeState('idle');
+        } else {
+          setAllTime(null);
+          setAllTimeState('error');
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setAllTime(null);
+          setAllTimeState('error');
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [tab, allTime]);
+
   const years = useMemo(
     () => Array.from({ length: latestSeason - FIRST_SEASON + 1 }, (_, i) => latestSeason - i),
     [latestSeason],
@@ -330,6 +369,21 @@ export default function RecordsPage() {
                         setTab('TEAM_RANK');
                       }}
                     />
+                  ))}
+                {tab === 'ALL_TIME' &&
+                  (allTimeState === 'loading' ? (
+                    <div className="py-20 text-center">
+                      <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-line border-t-accent" />
+                      <p className="text-[13px] text-fg2">
+                        2007~{latestSeason} 전 시즌 통산 랭킹과 현역 대기록을 집계하는 중입니다
+                      </p>
+                    </div>
+                  ) : allTimeState === 'error' || !allTime ? (
+                    <p className="py-20 text-center text-[13px] text-fg2">
+                      KBO 통산 랭킹 데이터를 불러오지 못했습니다.
+                    </p>
+                  ) : (
+                    <AllTimeRecordsView data={allTime} />
                   ))}
                 {tab === 'TEAM_STATS' && <SeasonTeamStats rows={records.teams} />}
                 {tab === 'HEAD_TO_HEAD' &&
