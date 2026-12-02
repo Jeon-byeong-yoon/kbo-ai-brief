@@ -139,9 +139,11 @@ flowchart LR
 - [x] **12단계 (추가 고도화 5번) — `Cmd + K` 글로벌 선수·구단·시즌 통합 검색 팔레트 (`a000605`)**
   - `src/lib/command-palette.ts` & `src/lib/command-palette.test.ts`: 주요 기능 바로가기(`골든글러브 · MVP`, `FA 스토브리그 시뮬레이터`, `왕조 드림 매치`, `우승 확률`, `선수 맞대결`), 10개 구단 상세(`/teams/[code]`), 2008~2026 전 시즌 기록실·골든글러브·포스트시즌 아카이브, 그리고 스타 선수·FA 후보·실시간 선수 검색(`/api/players/search`)을 하나로 묶는 다중 엔티티 검색 엔진 구현
   - `src/components/GlobalCommandPalette.tsx` & `src/components/Header.tsx`: 모든 페이지 상단 헤더에서 `⌘K` 버튼 클릭 또는 키보드 `Cmd + K` / `Ctrl + K` 단축키로 즉시 열리고, `↑/↓/Enter/ESC` 키보드 내비게이션과 빠른 검색 칩을 지원하는 글로벌 커맨드 팔레트 연동 완료
-- [x] **13단계 (2차 고도화 3번) — 2008~2026 KBO 리그 시대 변천사 대시보드 (타고투저 · 공인구 · ABS 전후 분석)**
+- [x] **13단계 (2차 고도화 3번) — 2008~2026 KBO 리그 시대 변천사 대시보드 (타고투저 · 공인구 · ABS 전후 분석) (`0d49c9e`)**
   - `src/lib/league-trends.ts` & `src/lib/league-trends.test.ts` & `src/app/api/seasons/trends/route.ts`: 2008~2026년 19개 시즌 전체 구단 공식 정규시즌 기록으로부터 경기당 양 팀 합산 득점(R/G)·홈런(HR/G)·탈삼진(K/G)·도루(SB/G), 리그 평균 타율·OPS·ERA·WHIP, 1위-최하위 승률 격차(평준화 지수)를 집계하고 4대 시대(`2008~2013 밸런스기`, `2014~2018 극심한 타고투저`, `2019~2023 공인구 하향`, `2024~2026 ABS 도입`) 평균 및 주요 변곡점 5선을 산출
   - `src/components/records/LeagueTrendsView.tsx` & `src/app/records/page.tsx`: 기록실에 `시대 변천사` 탭(`/records?tab=LEAGUE_TRENDS`)을 추가하여 4대 시대 비교 카드, 7종 지표 전환 19개년 SVG 추이 차트(시대 음영 밴드 및 2019 공인구·2024 ABS 변곡선 포함), 19개년 전 시즌 환경 비교표를 구현
-- [ ] **다음 예정 단계 (2차 고도화 4~5번)**
-  - 4번: 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`/teams/[code]`)
+- [x] **14단계 (2차 고도화 4번) — 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`/teams/[code]`)**
+  - `src/lib/team-history.ts` & `src/lib/team-history.test.ts` & `src/app/api/teams/[code]/history/route.ts`: 각 구단의 2008~2026년 19개 시즌 정규·최종 순위, 한국시리즈 우승 연도, 가을야구 진출 횟수, 기간 평균 승률을 집계하고, 2017~2026 공식 WAR 제공 10개 시즌 동안 해당 구단 유니폼을 입고 포지션별(`투수·포수·1B·2B·3B·SS·외야3·지명타자`) 단일 시즌 최고 WAR을 기록한 프랜차이즈 역대 베스트 10(동일 선수 중복 제외·커리어 하이 단일 시즌 기준)을 선발
+  - `src/components/teams/TeamHistorySection.tsx` & `src/app/teams/[code]/page.tsx`: 구단 상세 페이지에 순위/승률 전환 SVG 타임라인 차트(연도 점 클릭 시 해당 시즌 상세 기록으로 즉시 전환) 및 프랜차이즈 베스트 10 야구장 다이아몬드 포메이션·차점 경합 비교 패널을 연동
+- [ ] **다음 예정 단계 (2차 고도화 5번)**
   - 5번: KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`/records`)
