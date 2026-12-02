@@ -12,6 +12,7 @@ import {
   Roster,
   VsRecord,
 } from '@/components/teams/TeamSections';
+import { TeamHistorySection } from '@/components/teams/TeamHistorySection';
 import { TeamPage } from '@/types/team-page';
 import { FIRST_SEASON } from '@/types/season';
 import { TEAM_CODES, TEAM_ASSETS, findTeam, type TeamCode } from '@/lib/team-assets';
@@ -245,6 +246,13 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
 
             {/* 2026 스토브리그 & 포지션별 WAR 진단 섹션 */}
             <TeamStoveLeagueSection teamCode={resolvedTeamCode} />
+
+            {/* 구단 19개년 순위·승률 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 */}
+            <TeamHistorySection
+              teamCode={resolvedTeamCode}
+              activeYear={year}
+              onSelectYear={setYear}
+            />
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Card title="월별 성적">
