@@ -1,5 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { resolveHitterPosition } from '@/lib/player-positions';
+import { getTeamHistorySnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import { findTeam, naverCodeOf, TEAM_ASSETS, TeamCode } from '@/lib/team-assets';
 import { POSTSEASON_BY_YEAR } from '@/lib/postseason-2026';
 import { FIRST_SEASON } from '@/types/season';
@@ -244,6 +245,12 @@ async function getAllYearTeamStandings(latestYear: number): Promise<Map<number, 
 export async function fetchTeamFranchiseHistory(
   teamCode: TeamCode,
 ): Promise<TeamFranchiseHistory | null> {
+  const latestYear = new Date().getFullYear();
+  if (latestYear <= SNAPSHOT_MAX_YEAR) {
+    const snap = getTeamHistorySnapshot(teamCode);
+    if (snap) return snap;
+  }
+
   const cached = historyByTeamCache.get(teamCode);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.data;
@@ -252,7 +259,6 @@ export async function fetchTeamFranchiseHistory(
   const naverCode = naverCodeOf(teamCode);
   if (!naverCode) return null;
 
-  const latestYear = new Date().getFullYear();
   const standingsByYear = await getAllYearTeamStandings(latestYear);
 
   const timeline: TeamHistorySeason[] = [];

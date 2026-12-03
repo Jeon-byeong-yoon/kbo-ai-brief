@@ -1,4 +1,5 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { getLeagueTrendsSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import { FIRST_SEASON } from '@/types/season';
 
 export type LeagueEnvironmentLabel =
@@ -313,11 +314,15 @@ let cachedReport: { data: LeagueTrendsReport; expiresAt: number } | null = null;
 const CACHE_TTL_MS = 1000 * 60 * 30; // 30분 메모리 캐시
 
 export async function fetchLeagueTrends(): Promise<LeagueTrendsReport | null> {
+  const latestYear = new Date().getFullYear();
+  if (latestYear <= SNAPSHOT_MAX_YEAR) {
+    return getLeagueTrendsSnapshot();
+  }
+
   if (cachedReport && Date.now() < cachedReport.expiresAt) {
     return cachedReport.data;
   }
 
-  const latestYear = new Date().getFullYear();
   const years: number[] = [];
   for (let y = FIRST_SEASON; y <= latestYear; y += 1) {
     years.push(y);
@@ -337,8 +342,9 @@ export async function fetchLeagueTrends(): Promise<LeagueTrendsReport | null> {
 
   const valid = results.filter((r): r is LeagueSeasonTrend => r !== null);
   const report = buildLeagueTrendsReport(valid);
-  if (report) {
+  if (report && report.seasons.length >= years.length - 1) {
     cachedReport = { data: report, expiresAt: Date.now() + CACHE_TTL_MS };
+    return report;
   }
-  return report;
+  return report ?? getLeagueTrendsSnapshot();
 }

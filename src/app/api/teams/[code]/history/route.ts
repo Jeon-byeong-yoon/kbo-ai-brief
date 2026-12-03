@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findTeam } from '@/lib/team-assets';
 import { fetchTeamFranchiseHistory } from '@/lib/team-history';
 
+export const maxDuration = 30;
+
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ code: string }> },
@@ -23,7 +25,10 @@ export async function GET(
         { status: 404 },
       );
     }
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json(
+      { success: true, data },
+      { headers: { 'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400' } },
+    );
   } catch (error) {
     console.error(`Error fetching team franchise history for ${code}:`, error);
     return NextResponse.json(

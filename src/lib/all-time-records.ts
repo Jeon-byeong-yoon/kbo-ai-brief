@@ -1,5 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { inningsToOuts, outsToInnings } from '@/lib/player-career';
+import { getAllTimeRecordsSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import { findTeam } from '@/lib/team-assets';
 import { ADVANCED_FROM, CAREER_FROM } from '@/types/player-career';
 
@@ -1406,6 +1407,11 @@ async function fetchSeasonPlayers(
 }
 
 export async function fetchAllTimeRecords(): Promise<AllTimeRecordsReport> {
+  const currentYear = new Date().getFullYear();
+  if (currentYear <= SNAPSHOT_MAX_YEAR) {
+    return getAllTimeRecordsSnapshot();
+  }
+
   if (cachedReport && cachedReport.expiresAt > Date.now()) {
     return cachedReport.data;
   }
