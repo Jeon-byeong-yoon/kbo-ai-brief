@@ -1,6 +1,6 @@
 import { TEAM_ASSETS, TEAM_CODES, type TeamCode } from './team-assets';
 
-export const FA_AS_OF = '2026-11-25';
+export const FA_AS_OF = '2026-12-03';
 export const FA_SOURCES = {
   approved: 'https://koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12243',
   eligible: 'https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12242',
@@ -18,6 +18,12 @@ export type FAContract = {
   maxEok: number;
   announced: string;
   source: string;
+  /** 계약금·연봉·옵션 등 세부 조건 요약 */
+  details?: string;
+  /** 실시간 뉴스 합의 엔진으로 자동 감지된 계약인지 여부 */
+  liveDetected?: boolean;
+  /** 자동 감지 시 동일 조건을 확인한 독립 언론사 수 */
+  confirmedOutlets?: number;
 };
 
 export type FAPlayerSeasonStats = {
@@ -889,6 +895,14 @@ const CONTRACTS: Record<string, FAContract> = {
   오태곤: { team: 'SSG', years: '3년', maxEok: 11, announced: '2026-11-17', source: FA_SOURCES.ssg },
   최지훈: { team: 'SSG', years: '4년', maxEok: 67, announced: '2026-11-18', source: FA_SOURCES.ssg },
   문승원: { team: 'SSG', years: '2+1년', maxEok: 15, announced: '2026-11-22', source: FA_SOURCES.ssg },
+  구자욱: {
+    team: 'SSG',
+    years: '8년',
+    maxEok: 308,
+    announced: '2026-12-03',
+    source: FA_SOURCES.ssg,
+    details: '계약금 150억 · 연봉 129억 · 옵션 29억 (KBO 역대 최고액)',
+  },
 };
 
 export const FA_2027: FAPlayer[] = APPROVED.map(([team, name, grade]) => ({
@@ -1040,9 +1054,10 @@ const ALL_ROLES: readonly FAPositionRole[] = ['포수', '내야수', '외야수'
 export function simulateFASignings(
   targetTeam: TeamCode,
   selectedNames: readonly string[],
+  playersPool: readonly FAPlayer[] = FA_2027,
 ): FASimulationResult {
   const selectedSet = new Set(selectedNames);
-  const pendingPlayers = FA_2027.filter((p) => !p.contract);
+  const pendingPlayers = playersPool.filter((p) => !p.contract);
 
   const retainedPlayers = pendingPlayers.filter(
     (p) => p.team === targetTeam && selectedSet.has(p.name),

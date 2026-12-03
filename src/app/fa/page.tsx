@@ -41,6 +41,12 @@ function SourceLink({ href, children }: { href: string; children: React.ReactNod
 
 export default function FAMarketPage() {
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
+  const [players, setPlayers] = useState<FAPlayer[]>(FA_2027);
+  const [asOf, setAsOf] = useState(FA_AS_OF);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
+  const [liveDetectedNames, setLiveDetectedNames] = useState<string[]>([]);
+  const [isRefreshingLive, setIsRefreshingLive] = useState(false);
+
   const [season, setSeason] = useState<Season>('2027');
   const [status, setStatus] = useState<Status>('all');
   const [team, setTeam] = useState<TeamCode | 'ALL'>('ALL');
@@ -52,15 +58,40 @@ export default function FAMarketPage() {
     setFavoriteTeam(localStorage.getItem('kbo_favorite_team') ?? 'NONE');
   }, []);
 
+  const syncLiveFA = async (force = false) => {
+    setIsRefreshingLive(true);
+    try {
+      const res = await fetch(force ? '/api/fa/live?refresh=1' : '/api/fa/live');
+      const json = await res.json();
+      if (json?.success && json.data?.players) {
+        setPlayers(json.data.players);
+        if (json.data.asOf) setAsOf(json.data.asOf);
+        if (json.data.lastCheckedAt) setLastCheckedAt(json.data.lastCheckedAt);
+        setLiveDetectedNames(json.data.liveDetectedNames ?? []);
+      }
+    } catch {
+      // 실시간 조회 실패 시 정적 스냅샷을 유지한다.
+    } finally {
+      setIsRefreshingLive(false);
+    }
+  };
+
+  useEffect(() => {
+    syncLiveFA(false);
+  }, []);
+
   const current = useMemo(
     () =>
-      FA_2027
-        .filter((player) => team === 'ALL' || player.team === team)
+      players
+        .filter(
+          (player) =>
+            team === 'ALL' || player.team === team || player.contract?.team === team,
+        )
         .filter((player) => roleFilter === 'ALL' || player.stats.role === roleFilter)
         .filter((player) => player.name.includes(query.trim()))
         .filter((player) => status === 'all' || (status === 'signed' ? !!player.contract : !player.contract))
         .sort((a, b) => Number(!!b.contract) - Number(!!a.contract) || b.stats.war - a.stats.war),
-    [team, roleFilter, query, status],
+    [players, team, roleFilter, query, status],
   );
 
   const next = useMemo(
@@ -73,9 +104,16 @@ export default function FAMarketPage() {
     [team, roleFilter, query],
   );
 
-  const selected = FA_2027.find((player) => player.name === selectedName && !player.contract);
+  const selected = players.find((player) => player.name === selectedName && !player.contract);
   const prediction = selected ? predictDestination(selected) : null;
-  const signedCount = FA_2027.filter((player) => player.contract).length;
+  const signedCount = players.filter((player) => player.contract).length;
+
+  const formattedCheckedTime = useMemo(() => {
+    if (!lastCheckedAt) return null;
+    const d = new Date(lastCheckedAt);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  }, [lastCheckedAt]);
 
   const changeSeason = (value: Season) => {
     setSeason(value);
@@ -93,19 +131,42 @@ export default function FAMarketPage() {
       <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
         <ChampionBanner />
         <section className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
-            <span className="rounded-chip bg-accent-soft px-2.5 py-1">스토브리그</span>
-            <span className="text-fg3">{FA_AS_OF.replaceAll('-', '.')} 확인 기준</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
+              <span className="rounded-chip bg-accent-soft px-2.5 py-1">스토브리그</span>
+              <span className="inline-flex items-center gap-1.5 rounded-chip bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                신규 계약 실시간 자동 감지
+              </span>
+              <span className="text-fg3">
+                {asOf.replaceAll('-', '.')} 확인 기준
+                {formattedCheckedTime ? ` · 방금 스캔 ${formattedCheckedTime}` : ''}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => syncLiveFA(true)}
+              disabled={isRefreshingLive}
+              className="rounded-chip border border-line bg-surface2 px-3 py-1 text-xs font-semibold text-fg2 transition-colors hover:border-accent/50 hover:text-fg disabled:opacity-50"
+            >
+              {isRefreshingLive ? '최신 뉴스 스캔 중…' : '최신 계약 다시 확인 ↻'}
+            </button>
           </div>
           <h1 className="mt-3 text-[26px] font-bold tracking-[-0.04em] text-fg sm:text-[32px]">KBO FA 시장</h1>
           <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-fg2">
-            공식 승인 선수의 2026 시즌 성적·계약 현황과 다음 시즌 예상 후보를 함께 봅니다. 미계약 선수는 선수 WAR·10개 구단 포지션별 WAR 결손도·FA 보상 등급을 결합한 데이터 모델로 예상 행선지 Top 3를 계산합니다.
+            공식 승인 선수의 2026 시즌 성적·계약 현황과 다음 시즌 예상 후보를 함께 봅니다. 신규 FA 계약이 발표되면 2개 이상 언론사 합의를 통해 10분 주기로 자동 반영되며, 미계약 선수는 선수 WAR·구단 포지션별 WAR 결손도·FA 보상 등급으로 예상 행선지 Top 3를 계산합니다.
           </p>
+          {liveDetectedNames.length > 0 && (
+            <div className="mt-3 rounded-control border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+              실시간 뉴스 자동 감지 반영: {liveDetectedNames.join(', ')}
+            </div>
+          )}
           <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
             {[
-              ['승인 선수', FA_2027.length, '명'],
+              ['승인 선수', players.length, '명'],
               ['계약 확인', signedCount, '명'],
-              ['발표 미확인', FA_2027.length - signedCount, '명'],
+              ['발표 미확인', players.length - signedCount, '명'],
             ].map(([label, count, unit]) => (
               <div key={label} className="rounded-control border border-line bg-surface2 px-3 py-3 sm:px-5">
                 <p className="text-xs text-fg2">{label}</p>
@@ -191,9 +252,9 @@ export default function FAMarketPage() {
           {season === '2027' && (
             <div className="flex gap-1 overflow-x-auto px-4 pt-4 sm:px-5">
               {([
-                ['all', '전체', FA_2027.length],
+                ['all', '전체', players.length],
                 ['signed', '계약 완료', signedCount],
-                ['pending', '미정', FA_2027.length - signedCount],
+                ['pending', '미정', players.length - signedCount],
               ] as const).map(([value, label, count]) => (
                 <button
                   key={value}
@@ -263,7 +324,7 @@ export default function FAMarketPage() {
         </section>
 
         {/* "내가 단장이라면" FA 영입·잔류 시뮬레이터 */}
-        <FAGMSimulatorSection favoriteTeam={favoriteTeam} />
+        <FAGMSimulatorSection favoriteTeam={favoriteTeam} players={players} />
 
         {/* 10개 구단 포지션별 WAR 요약표 (행선지 예측 근거 데이터) */}
         <section className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
@@ -336,7 +397,7 @@ export default function FAMarketPage() {
         <section className="rounded-control border border-line bg-surface2 px-5 py-4 text-[12.5px] leading-relaxed text-fg2">
           <p className="font-semibold text-fg">자료와 해석 기준</p>
           <p className="mt-1">
-            ‘미정’은 계약이 없다고 확정한 뜻이 아니라 {FA_AS_OF.replaceAll('-', '.')}까지 발표를 확인하지 못했다는 뜻입니다. 자동 갱신 데이터가 아닙니다.
+            기본 명단은 {asOf.replaceAll('-', '.')}까지 확인된 공식 발표를 반영하며, 추가로 Google News 실시간 피드에서 2개 이상 독립 언론사가 동일한 구단·기간·총액으로 보도한 확정 계약을 10분 주기로 자동 감지해 반영합니다. 추측·루머성 기사는 자동 배제됩니다.
           </p>
           <p className="mt-1">
             행선지 예측은 유료 AI 생성 문장이 아니라, 2026 시즌 선수 WAR·10개 구단 포지션별 WAR 결손도·FA 등급 보상 규정을 조합한 통계적 적합도 기준선입니다.
@@ -397,13 +458,32 @@ function PlayerRow({
         <div className="min-w-0 flex-1">
           <p className="tnum text-xs text-fg2">{player.stats.summaryLine}</p>
           {signed && player.contract ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="text-[13.5px] font-bold text-fg">
-                {teamName(player.contract.team)} · {player.contract.years} 최대 {player.contract.maxEok}억원
-              </span>
-              <span className="text-xs text-fg3">
-                ({player.contract.announced.replaceAll('-', '.')} 발표)
-              </span>
+            <div className="mt-1 flex flex-col gap-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {player.contract.team !== player.team ? (
+                  <span className="rounded-chip bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                    {teamName(player.team)} → {teamName(player.contract.team)} 이적
+                  </span>
+                ) : (
+                  <span className="rounded-chip bg-surface2 px-2 py-0.5 text-[11px] font-bold text-fg2">
+                    {teamName(player.contract.team)} 잔류
+                  </span>
+                )}
+                <span className="text-[13.5px] font-bold text-fg">
+                  {player.contract.years} 최대 {player.contract.maxEok}억원
+                </span>
+                <span className="text-xs text-fg3">
+                  ({player.contract.announced.replaceAll('-', '.')} 발표)
+                </span>
+                {player.contract.liveDetected && (
+                  <span className="rounded-chip bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    자동 감지{player.contract.confirmedOutlets ? ` · ${player.contract.confirmedOutlets}개 언론사` : ''}
+                  </span>
+                )}
+              </div>
+              {player.contract.details && (
+                <p className="tnum text-[11.5px] text-fg3">{player.contract.details}</p>
+              )}
             </div>
           ) : (
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -491,13 +571,19 @@ function PlayerRow({
   );
 }
 
-function FAGMSimulatorSection({ favoriteTeam }: { favoriteTeam: string }) {
+function FAGMSimulatorSection({
+  favoriteTeam,
+  players,
+}: {
+  favoriteTeam: string;
+  players: readonly FAPlayer[];
+}) {
   const defaultTeam: TeamCode = TEAM_CODES.includes(favoriteTeam as TeamCode)
     ? (favoriteTeam as TeamCode)
     : 'SAMSUNG';
   const [targetTeam, setTargetTeam] = useState<TeamCode>(defaultTeam);
 
-  const pendingPlayers = useMemo(() => FA_2027.filter((p) => !p.contract), []);
+  const pendingPlayers = useMemo(() => players.filter((p) => !p.contract), [players]);
 
   // 구단을 바꾸면 해당 구단의 내부 미계약 FA 선수들은 기본적으로 '잔류 체크' 상태로 시작
   const [selectedNames, setSelectedNames] = useState<string[]>(() =>
@@ -509,6 +595,8 @@ function FAGMSimulatorSection({ favoriteTeam }: { favoriteTeam: string }) {
       const code = favoriteTeam as TeamCode;
       setTargetTeam(code);
       setSelectedNames(pendingPlayers.filter((p) => p.team === code).map((p) => p.name));
+    } else {
+      setSelectedNames((prev) => prev.filter((name) => pendingPlayers.some((p) => p.name === name)));
     }
   }, [favoriteTeam, pendingPlayers]);
 
@@ -524,8 +612,8 @@ function FAGMSimulatorSection({ favoriteTeam }: { favoriteTeam: string }) {
   };
 
   const sim = useMemo(
-    () => simulateFASignings(targetTeam, selectedNames),
-    [targetTeam, selectedNames],
+    () => simulateFASignings(targetTeam, selectedNames, players),
+    [targetTeam, selectedNames, players],
   );
 
   const ownPending = useMemo(
