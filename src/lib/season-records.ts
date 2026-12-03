@@ -1,5 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { resolveHitterPosition } from '@/lib/player-positions';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import {
   SeasonHitterRecord,
   SeasonPitcherRecord,
@@ -124,6 +125,12 @@ function rankAndKeepAll<T extends { rank: number; qualified: boolean; war: numbe
  * 비어 있는 경우가 있다.
  */
 export async function fetchSeasonRecords(year: number): Promise<SeasonRecords> {
+  // 2008~2026은 이미 종료된 공식 확정 시즌이므로 스냅샷으로 즉시 응답한다 (< 1ms).
+  if (year <= SNAPSHOT_MAX_YEAR) {
+    const snap = getSeasonSnapshot(year);
+    if (snap && snap.teams.length > 0) return snap;
+  }
+
   const isCurrent = year >= new Date().getFullYear();
   const revalidate = isCurrent ? REVALIDATE.season : REVALIDATE.archived;
 
@@ -136,6 +143,11 @@ export async function fetchSeasonRecords(year: number): Promise<SeasonRecords> {
   const teamRows: Raw[] = teams?.result?.seasonTeamStats ?? [];
   const hitterRows: Raw[] = hitters?.result?.seasonPlayerStats ?? [];
   const pitcherRows: Raw[] = pitchers?.result?.seasonPlayerStats ?? [];
+
+  if (teamRows.length === 0) {
+    const fallback = getSeasonSnapshot(year);
+    if (fallback) return fallback;
+  }
 
   return {
     year,

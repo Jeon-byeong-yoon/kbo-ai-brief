@@ -1,0 +1,299 @@
+import { FA_2027, FA_AS_OF, type FAContract, type FAPlayer } from '@/lib/fa-market';
+import type { TeamCode } from '@/lib/team-assets';
+
+export interface RssNewsItem {
+  title: string;
+  link: string;
+  pubDate: Date;
+}
+
+export interface LiveFAMarketPayload {
+  asOf: string;
+  lastCheckedAt: string;
+  scannedHeadlines: number;
+  liveDetectedNames: string[];
+  players: FAPlayer[];
+}
+
+const FA_WINDOW_START_MS = Date.parse('2026-11-16T00:00:00Z');
+
+const TEAM_PATTERNS: ReadonlyArray<readonly [TeamCode, RegExp]> = [
+  ['SAMSUNG', /삼성|라이온즈/],
+  ['SSG', /SSG|랜더스/i],
+  ['LG', /\bLG\b|트윈스/i],
+  ['DOOSAN', /두산|베어스/],
+  ['KT', /\bKT\b|위즈|케이티/i],
+  ['KIA', /\bKIA\b|기아|타이거즈/i],
+  ['LOTTE', /롯데|자이언츠/],
+  ['NC', /\bNC\b|다이노스/i],
+  ['HANWHA', /한화|이글스/],
+  ['KIWOOM', /키움|히어로즈/],
+];
+
+/** 루머·협상 중·예측성 기사를 원천 차단하기 위한 배제 패턴 */
+const RUMOR_RE =
+  /예상|전망|루머|관심|러브콜|가능성|임박|유력|고민|검토|물망|거론|제시|예측|시나리오|협상|추진|요구|희망|목표|될까|할까|노린다|경쟁|\?/;
+
+/** 공식 계약 확정 보도에 공통으로 등장하는 확정 키워드 */
+const CONFIRM_RE =
+  /계약|영입|잔류|재계약|사인|도장|오피셜|공식발표|공식\s*발표|확정|체결|합의|동행/;
+
+function decodeXmlEntities(text: string): string {
+  return text
+    .replace(/<!\[CDATA\[|\]\]>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .trim();
+}
+
+export function parseGoogleNewsRss(xml: string): RssNewsItem[] {
+  const items: RssNewsItem[] = [];
+  const itemMatches = xml.matchAll(/<item>([\s\S]*?)<\/item>/gi);
+
+  for (const match of itemMatches) {
+    const block = match[1];
+    const titleM = block.match(/<title>([\s\S]*?)<\/title>/i);
+    const linkM = block.match(/<link>([\s\S]*?)<\/link>/i);
+    const pubDateM = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+    if (!titleM || !linkM) continue;
+
+    const pubDate = pubDateM ? new Date(pubDateM[1].trim()) : new Date(0);
+    if (Number.isNaN(pubDate.getTime())) continue;
+
+    items.push({
+      title: decodeXmlEntities(titleM[1]),
+      link: decodeXmlEntities(linkM[1]),
+      pubDate,
+    });
+  }
+
+  return items;
+}
+
+function splitHeadlineAndOutlet(fullTitle: string): { headline: string; outlet: string } {
+  const idx = fullTitle.lastIndexOf(' - ');
+  if (idx < 0) return { headline: fullTitle.trim(), outlet: 'unknown' };
+  return {
+    headline: fullTitle.slice(0, idx).trim(),
+    outlet: fullTitle.slice(idx + 3).trim() || 'unknown',
+  };
+}
+
+function parseMaxEok(headline: string): number | null {
+  const m = headline.match(/(\d+(?:\.\d+)?)\s*억(?:\s*(\d+)\s*천만)?/);
+  if (!m) return null;
+  const base = Number(m[1]);
+  if (!Number.isFinite(base) || base <= 0 || base > 1000) return null;
+  const cheon = m[2] ? Number(m[2]) / 10 : 0;
+  return Number((base + cheon).toFixed(1));
+}
+
+function formatKstDate(date: Date): string {
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(kst.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * 다중 언론사 합의(Multi-Outlet Consensus) 기반으로 확정된 신규 FA 계약을 감지한다.
+ *
+ * 오탐 방지 4중 안전장치:
+ * 1. FA 승인 공시일(2026-11-16) 이후 보도만 허용
+ * 2. 헤드라인에 추측/협상/물음표 키워드(RUMOR_RE)가 없고 확정 키워드(CONFIRM_RE) 포함
+ * 3. 타 선수 계약 숫자가 섞이지 않도록 헤드라인에 FA 승인 선수 이름이 정확히 1명만 등장
+ * 4. 최소 2개 이상의 독립 언론사가 동일한 (행선지 구단 · 계약기간 · 총액)을 보도할 때만 확정
+ */
+export function detectConfirmedContractsFromRss(
+  items: readonly RssNewsItem[],
+  unsignedPlayers: readonly Pick<FAPlayer, 'name' | 'team'>[],
+  allFANames: readonly string[],
+  minOutlets = 2,
+): Record<string, FAContract> {
+  const detected: Record<string, FAContract> = {};
+
+  for (const player of unsignedPlayers) {
+    const votes = new Map<
+      string,
+      {
+        team: TeamCode;
+        years: string;
+        maxEok: number;
+        outlets: Set<string>;
+        earliest: Date;
+        sourceLink: string;
+      }
+    >();
+
+    for (const item of items) {
+      if (item.pubDate.getTime() < FA_WINDOW_START_MS) continue;
+
+      const { headline, outlet } = splitHeadlineAndOutlet(item.title);
+      if (!headline.includes(player.name)) continue;
+      if (RUMOR_RE.test(headline)) continue;
+      if (!CONFIRM_RE.test(headline)) continue;
+
+      // 다른 FA 승인 선수 이름이 함께 등장하는 종합/비교 기사는 교차 오탐 방지를 위해 제외
+      const mentionedOthers = allFANames.filter(
+        (other) => other !== player.name && headline.includes(other),
+      );
+      if (mentionedOthers.length > 0) continue;
+
+      const yearM = headline.match(/(\d+(?:\+\d+)?)\s*년/);
+      if (!yearM) continue;
+      const years = `${yearM[1]}년`;
+
+      const maxEok = parseMaxEok(headline);
+      if (maxEok === null) continue;
+
+      const matchedTeams = TEAM_PATTERNS.filter(([, re]) => re.test(headline)).map(
+        ([code]) => code,
+      );
+
+      let destTeam: TeamCode | null = null;
+      const hasTransferCue = /이적|영입|행|품었다|잡았다|유니폼|떠나|떠난|이별/.test(headline);
+      const hasRetentionCue = /잔류|재계약|동행/.test(headline);
+
+      if (hasRetentionCue && !hasTransferCue) {
+        destTeam = player.team;
+      } else if (matchedTeams.length === 1) {
+        destTeam = matchedTeams[0];
+      } else if (matchedTeams.length >= 2) {
+        // 원소속팀과 새 팀이 함께 언급된 이적 보도("삼성 떠나는 구자욱, SSG와 8년 308억")는 타 구단을 행선지로 선택
+        destTeam = matchedTeams.find((c) => c !== player.team) ?? matchedTeams[0];
+      }
+
+      if (!destTeam) continue;
+
+      const key = `${destTeam}|${years}|${maxEok}`;
+      const existing = votes.get(key);
+      if (!existing) {
+        votes.set(key, {
+          team: destTeam,
+          years,
+          maxEok,
+          outlets: new Set([outlet]),
+          earliest: item.pubDate,
+          sourceLink: item.link,
+        });
+      } else {
+        existing.outlets.add(outlet);
+        if (item.pubDate < existing.earliest) {
+          existing.earliest = item.pubDate;
+          existing.sourceLink = item.link;
+        }
+      }
+    }
+
+    const best = [...votes.values()]
+      .filter((v) => v.outlets.size >= minOutlets)
+      .sort((a, b) => b.outlets.size - a.outlets.size)[0];
+
+    if (best) {
+      detected[player.name] = {
+        team: best.team,
+        years: best.years,
+        maxEok: best.maxEok,
+        announced: formatKstDate(best.earliest),
+        source: best.sourceLink,
+        liveDetected: true,
+        confirmedOutlets: best.outlets.size,
+      };
+    }
+  }
+
+  return detected;
+}
+
+export function mergeLiveFAContracts(
+  basePlayers: readonly FAPlayer[],
+  liveContracts: Record<string, FAContract>,
+): FAPlayer[] {
+  return basePlayers.map((player) => {
+    if (player.contract) return player;
+    const live = liveContracts[player.name];
+    return live ? { ...player, contract: live } : player;
+  });
+}
+
+const LIVE_CACHE_TTL_MS = 1000 * 60 * 10; // 10분
+let cachedLive: { expiresAt: number; payload: LiveFAMarketPayload } | null = null;
+let inflightLive: Promise<LiveFAMarketPayload> | null = null;
+
+async function fetchRssBatch(playerNames: string[]): Promise<RssNewsItem[]> {
+  if (playerNames.length === 0) return [];
+  const namesQ = playerNames.join(' OR ');
+  const q = encodeURIComponent(`KBO FA 계약 억 (${namesQ}) when:30d`);
+  const url = `https://news.google.com/rss/search?q=${q}&hl=ko&gl=KR&ceid=KR:ko`;
+  try {
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4500),
+      headers: { 'User-Agent': 'kbo-ai-brief/1.0 (personal hobby project)' },
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    return parseGoogleNewsRss(xml);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMarketPayload> {
+  if (!forceRefresh && cachedLive && cachedLive.expiresAt > Date.now()) {
+    return cachedLive.payload;
+  }
+  if (!forceRefresh && inflightLive) {
+    return inflightLive;
+  }
+
+  const run = (async (): Promise<LiveFAMarketPayload> => {
+    const unsigned = FA_2027.filter((p) => !p.contract);
+    const batches: string[][] = [];
+    const batchSize = 6;
+    for (let i = 0; i < unsigned.length; i += batchSize) {
+      batches.push(unsigned.slice(i, i + batchSize).map((p) => p.name));
+    }
+
+    const allItems = (await Promise.all(batches.map(fetchRssBatch))).flat();
+    const allNames = FA_2027.map((p) => p.name);
+    const liveContracts = detectConfirmedContractsFromRss(allItems, unsigned, allNames, 2);
+    const mergedPlayers = mergeLiveFAContracts(FA_2027, liveContracts);
+    const liveDetectedNames = Object.keys(liveContracts);
+
+    const latestAnnounced = mergedPlayers
+      .map((p) => p.contract?.announced)
+      .filter((d): d is string => Boolean(d))
+      .sort()
+      .at(-1);
+
+    const payload: LiveFAMarketPayload = {
+      asOf: latestAnnounced && latestAnnounced > FA_AS_OF ? latestAnnounced : FA_AS_OF,
+      lastCheckedAt: new Date().toISOString(),
+      scannedHeadlines: allItems.length,
+      liveDetectedNames,
+      players: mergedPlayers,
+    };
+
+    cachedLive = {
+      expiresAt: Date.now() + LIVE_CACHE_TTL_MS,
+      payload,
+    };
+
+    return payload;
+  })();
+
+  if (!forceRefresh) {
+    inflightLive = run;
+  }
+
+  try {
+    return await run;
+  } finally {
+    if (inflightLive === run) inflightLive = null;
+  }
+}

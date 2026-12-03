@@ -9,14 +9,19 @@ import {
 } from './fa-market';
 
 describe('FA market snapshot & multi-factor destination model', () => {
-  it('matches the 22 KBO approved players, four confirmed contracts, and 2026 stats', () => {
+  it('matches the 22 KBO approved players, five confirmed contracts including Koo Ja-wook transfer, and 2026 stats', () => {
     expect(FA_2027).toHaveLength(22);
     expect(new Set(FA_2027.map((player) => player.name)).size).toBe(22);
     expect(FA_2027.every((player) => Boolean(player.stats?.playerId && player.stats?.summaryLine))).toBe(true);
 
     const signed = FA_2027.filter((player) => player.contract);
-    expect(signed.map((player) => player.name).sort()).toEqual(['문승원', '양의지', '오태곤', '최지훈']);
-    expect(signed.every((player) => player.contract?.team === player.team)).toBe(true);
+    expect(signed.map((player) => player.name).sort()).toEqual(['구자욱', '문승원', '양의지', '오태곤', '최지훈']);
+
+    const koo = FA_2027.find((p) => p.name === '구자욱')!;
+    expect(koo.team).toBe('SAMSUNG');
+    expect(koo.contract?.team).toBe('SSG');
+    expect(koo.contract?.years).toBe('8년');
+    expect(koo.contract?.maxEok).toBe(308);
   });
 
   it('keeps unconfirmed outcomes separate and produces normalized Top 3 destination probabilities', () => {

@@ -297,8 +297,28 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
 }
 
 function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
+  const [faPlayers, setFaPlayers] = useState(FA_2027);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/fa/live')
+      .then((res) => res.json())
+      .then((json) => {
+        if (alive && json?.success && Array.isArray(json.data?.players)) {
+          setFaPlayers(json.data.players);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const profile = TEAM_NEEDS_2026[teamCode];
-  const ownFA2027 = FA_2027.filter((p) => p.team === teamCode);
+  const ownFA2027 = faPlayers.filter((p) => p.team === teamCode);
+  const acquiredFA2027 = faPlayers.filter(
+    (p) => p.team !== teamCode && p.contract?.team === teamCode,
+  );
   const ownFA2028 = FA_2028_CANDIDATES.filter((p) => p.team === teamCode);
 
   const roleBreakdown = ROLES.map((role) => ({
@@ -312,7 +332,7 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
     .slice(0, 2);
 
   // 타 구단 미계약 FA 중 이 구단의 취약 포지션을 보강할 수 있거나 이 구단이 Top 3 행선지에 포함된 선수
-  const externalTargets = FA_2027.filter((p) => !p.contract && p.team !== teamCode)
+  const externalTargets = faPlayers.filter((p) => !p.contract && p.team !== teamCode)
     .map((player) => {
       const pred = predictDestination(player);
       const match = pred?.topCandidates.find((c) => c.team === teamCode);
@@ -422,9 +442,16 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
                       <p className="tnum mt-0.5 text-[11px] text-fg3">{p.stats.summaryLine}</p>
                     </div>
                     {p.contract ? (
-                      <span className="rounded-chip bg-surface2 px-2.5 py-1 text-[11px] font-bold text-fg">
-                        잔류 완료 ({p.contract.years} {p.contract.maxEok}억)
-                      </span>
+                      p.contract.team === p.team ? (
+                        <span className="rounded-chip bg-surface2 px-2.5 py-1 text-[11px] font-bold text-fg">
+                          잔류 완료 ({p.contract.years} {p.contract.maxEok}억)
+                        </span>
+                      ) : (
+                        <span className="rounded-chip bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                          {TEAM_ASSETS[p.contract.team].shortName} 이적 ({p.contract.years}{' '}
+                          {p.contract.maxEok}억)
+                        </span>
+                      )
                     ) : (
                       <span className="rounded-chip bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent">
                         미정 · {pred?.label ?? '협상 중'}
@@ -433,6 +460,31 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
                   </div>
                 );
               })}
+              {acquiredFA2027.map((p) => (
+                <div
+                  key={`acq-${p.name}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-accent/40 bg-accent-soft/20 px-3 py-2.5 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/players/${p.stats.playerId}`}
+                        className="font-bold text-fg hover:text-accent hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                      <span className="text-fg3">
+                        (전 {TEAM_ASSETS[p.team].shortName} · {p.stats.role} · WAR{' '}
+                        {p.stats.war.toFixed(2)})
+                      </span>
+                    </div>
+                    <p className="tnum mt-0.5 text-[11px] text-fg3">{p.stats.summaryLine}</p>
+                  </div>
+                  <span className="rounded-chip bg-accent px-2.5 py-1 text-[11px] font-bold text-white">
+                    외부 영입 ({p.contract?.years} {p.contract?.maxEok}억)
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>
