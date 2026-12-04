@@ -1,4 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
+import { naverCodeOf, TeamCode } from '@/lib/team-assets';
 import { ChampionshipPrediction, TeamOutcome, TeamStrength } from '@/types/prediction';
 
 /**
@@ -255,6 +257,46 @@ function makeRandom(seed: number): () => number {
   };
 }
 
+function buildSnapshotPredictionInputs(year: number): {
+  teams: Raw[];
+  hitters: Raw[];
+  pitchers: Raw[];
+} | null {
+  if (year > SNAPSHOT_MAX_YEAR) return null;
+  const snap = getSeasonSnapshot(year);
+  if (!snap || snap.teams.length === 0) return null;
+
+  // 리그 총 득점 = 총 실점 원리로 팀 ERA×경기수를 리그 득점 총합에 정규화해 피타고리안 실점 기준 계산
+  const totalRuns = snap.teams.reduce((a, t) => a + t.runs, 0);
+  const totalEraGames = snap.teams.reduce((a, t) => a + t.era * t.gamesPlayed, 0);
+  const scale = totalEraGames > 0 ? totalRuns / totalEraGames : 1;
+
+  const teams: Raw[] = snap.teams.map((t) => ({
+    teamId: naverCodeOf(t.teamCode as TeamCode) ?? t.teamCode,
+    teamName: t.teamName,
+    teamShortName: t.shortName,
+    winGameCount: t.wins,
+    loseGameCount: t.losses,
+    drawnGameCount: t.draws,
+    offenseRun: t.runs,
+    defenseR: Math.round(t.era * t.gamesPlayed * scale),
+    wra: t.winRate,
+  }));
+
+  const hitters: Raw[] = snap.hitters.map((h) => ({
+    teamShortName: h.team,
+    teamName: h.team,
+    hitterWar: h.war,
+  }));
+  const pitchers: Raw[] = snap.pitchers.map((p) => ({
+    teamShortName: p.team,
+    teamName: p.team,
+    pitcherWar: p.war,
+  }));
+
+  return { teams, hitters, pitchers };
+}
+
 export async function predictChampionship(
   year: number,
   iterations = 20000,
@@ -262,19 +304,35 @@ export async function predictChampionship(
   const isCurrent = year >= new Date().getFullYear();
   const revalidate = isCurrent ? REVALIDATE.season : REVALIDATE.archived;
 
-  const [standingsJson, hittersJson, pitchersJson] = await Promise.all([
-    fetchJson(`https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/teams`, revalidate),
-    fetchJson(
-      `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=HITTER&pageSize=500`,
-      revalidate,
-    ).catch(() => null),
-    fetchJson(
-      `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=PITCHER&pageSize=500`,
-      revalidate,
-    ).catch(() => null),
-  ]);
+  let teams: Raw[] = [];
+  let hitterRows: Raw[] | undefined;
+  let pitcherRows: Raw[] | undefined;
+  let usedSnapshot = false;
 
-  const teams: Raw[] = standingsJson?.result?.seasonTeamStats ?? [];
+  const snapInputs = buildSnapshotPredictionInputs(year);
+  if (snapInputs) {
+    teams = snapInputs.teams;
+    hitterRows = snapInputs.hitters;
+    pitcherRows = snapInputs.pitchers;
+    usedSnapshot = true;
+  } else {
+    const [standingsJson, hittersJson, pitchersJson] = await Promise.all([
+      fetchJson(`https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/teams`, revalidate),
+      fetchJson(
+        `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=HITTER&pageSize=500`,
+        revalidate,
+      ).catch(() => null),
+      fetchJson(
+        `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=PITCHER&pageSize=500`,
+        revalidate,
+      ).catch(() => null),
+    ]);
+
+    teams = standingsJson?.result?.seasonTeamStats ?? [];
+    hitterRows = hittersJson?.result?.seasonPlayerStats;
+    pitcherRows = pitchersJson?.result?.seasonPlayerStats;
+  }
+
   if (teams.length === 0) return null;
 
   // 팀별 WAR 합 (선수 뎁스). shortName 으로 묶인다.
@@ -289,8 +347,8 @@ export async function predictChampionship(
     }
     return total;
   };
-  const hitterTotal = addWar(hittersJson?.result?.seasonPlayerStats, 'hitterWar');
-  const pitcherTotal = addWar(pitchersJson?.result?.seasonPlayerStats, 'pitcherWar');
+  const hitterTotal = addWar(hitterRows, 'hitterWar');
+  const pitcherTotal = addWar(pitcherRows, 'pitcherWar');
 
   // 네이버는 WAR 을 2017년부터만 준다. 2014~2016 은 투수만 있고 그 전은 아예 없다.
   // 없는 값을 0 으로 받아 그대로 쓰면 전 팀이 같은 뎁스를 갖게 되므로 구분해서 다룬다.
@@ -311,7 +369,9 @@ export async function predictChampionship(
   const codes = [...byCode.keys()];
   const index = new Map(codes.map((c, i) => [c, i]));
 
-  const remaining = await fetchRemainingGames(year, new Set(codes), revalidate);
+  const remaining = usedSnapshot
+    ? []
+    : await fetchRemainingGames(year, new Set(codes), revalidate);
 
   const talent = codes.map((c) => byCode.get(c)!.talent);
   const baseWins = codes.map((c) => byCode.get(c)!.wins);

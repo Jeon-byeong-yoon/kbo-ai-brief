@@ -1,5 +1,7 @@
 import { fetchNaverJson } from '@/lib/naver';
 import { resolveHitterPosition } from '@/lib/player-positions';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
+import { findTeam } from '@/lib/team-assets';
 import { BatterLeader, PitcherLeader, PlayerSearchResult } from '@/types/kbo';
 
 const NAVER_PLAYER_STATS_URL =
@@ -112,7 +114,123 @@ async function fetchPlayerType(playerType: 'PITCHER' | 'HITTER') {
   return players;
 }
 
+let cachedSnapshotPlayerData: LivePlayerData | null = null;
+
+function buildPlayerDataFromSnapshot(year: number): LivePlayerData | null {
+  if (year === SNAPSHOT_MAX_YEAR && cachedSnapshotPlayerData) {
+    return cachedSnapshotPlayerData;
+  }
+  const snap = getSeasonSnapshot(year);
+  if (!snap) return null;
+
+  const teamInfoOf = (shortOrCode: string) => {
+    const asset = findTeam(shortOrCode);
+    return {
+      name: asset?.name ?? shortOrCode,
+      code: asset?.code ?? shortOrCode,
+    };
+  };
+
+  const pitchers: PitcherLeader[] = snap.pitchers
+    .filter((p) => p.qualified || p.rank > 0)
+    .map((p, index) => ({
+      rank: p.rank || index + 1,
+      playerId: p.playerId,
+      name: p.name,
+      team: teamInfoOf(p.team).name,
+      era: p.era,
+      wins: p.wins,
+      losses: p.losses,
+      saves: p.saves,
+      strikeouts: p.strikeouts,
+      whip: p.whip,
+      war: p.war,
+    }));
+
+  const batters: BatterLeader[] = snap.hitters
+    .filter((b) => b.qualified || b.rank > 0)
+    .map((b, index) => ({
+      rank: b.rank || index + 1,
+      playerId: b.playerId,
+      name: b.name,
+      team: teamInfoOf(b.team).name,
+      avg: b.avg,
+      homeRuns: b.homeRuns,
+      rbi: b.rbi,
+      ops: b.ops,
+      war: b.war,
+    }));
+
+  const searchPlayers: PlayerSearchResult[] = [
+    ...snap.hitters.map((player) => {
+      const t = teamInfoOf(player.team);
+      return {
+        id: `batter-${player.playerId}`,
+        playerId: player.playerId,
+        name: player.name,
+        team: t.name,
+        teamCode: t.code,
+        position: resolveHitterPosition(player.name, player.position),
+        playerType: 'BATTER' as const,
+        seasonYear: year,
+        stats: [
+          { label: '경기', value: String(player.games) },
+          { label: '타율', value: formatAverage(player.avg) },
+          { label: '안타', value: String(player.hits) },
+          { label: '홈런', value: String(player.homeRuns) },
+          { label: '타점', value: String(player.rbi) },
+          { label: '도루', value: String(player.steals) },
+          { label: '출루율', value: formatAverage(player.obp) },
+          { label: '장타율', value: formatAverage(player.slg) },
+          { label: 'OPS', value: formatDecimal(player.ops, 3) },
+          { label: 'WAR', value: formatDecimal(player.war, 2) },
+        ],
+      };
+    }),
+    ...snap.pitchers.map((player) => {
+      const t = teamInfoOf(player.team);
+      return {
+        id: `pitcher-${player.playerId}`,
+        playerId: player.playerId,
+        name: player.name,
+        team: t.name,
+        teamCode: t.code,
+        position: '투수',
+        playerType: 'PITCHER' as const,
+        seasonYear: year,
+        stats: [
+          { label: '경기', value: String(player.games) },
+          { label: '이닝', value: player.innings || '0' },
+          { label: 'ERA', value: formatDecimal(player.era) },
+          { label: '승', value: String(player.wins) },
+          { label: '패', value: String(player.losses) },
+          { label: '세이브', value: String(player.saves) },
+          { label: '홀드', value: String(player.holds) },
+          { label: '탈삼진', value: String(player.strikeouts) },
+          { label: 'WHIP', value: formatDecimal(player.whip) },
+          { label: 'WAR', value: formatDecimal(player.war, 2) },
+        ],
+      };
+    }),
+  ];
+
+  const data: LivePlayerData = {
+    pitchers,
+    batters,
+    searchPlayers,
+    sourceUpdatedAt: '2026-11-08T23:59:59+09:00',
+  };
+  if (year === SNAPSHOT_MAX_YEAR) {
+    cachedSnapshotPlayerData = data;
+  }
+  return data;
+}
+
 export async function fetchLivePlayerData(): Promise<LivePlayerData> {
+  // 2026 시즌은 공식 확정 스냅샷에서 즉시 반환 (Vercel 클라우드 IP 타임아웃 원천 방지)
+  const fromSnap = buildPlayerDataFromSnapshot(SNAPSHOT_MAX_YEAR);
+  if (fromSnap) return fromSnap;
+
   const [rawPitchers, rawBatters] = await Promise.all([
     fetchPlayerType('PITCHER'),
     fetchPlayerType('HITTER'),

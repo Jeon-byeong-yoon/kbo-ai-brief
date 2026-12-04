@@ -38,11 +38,11 @@ export async function GET(request: NextRequest) {
         offset,
         hasMore: offset + limit < total,
         seasonYear: 2026,
-        statsThrough: '2026-07-23',
+        statsThrough: '2026-11-08',
         sourceUpdatedAt: live.sourceUpdatedAt,
         source: 'NAVER_SPORTS',
       },
-    });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } });
   } catch (error) {
     console.error('Error fetching live KBO player stats:', error);
     return NextResponse.json(
