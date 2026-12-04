@@ -14,12 +14,13 @@ interface HeaderProps {
 }
 
 const NAV = [
-  { href: '/', label: '대시보드' },
-  { href: '/records', label: '기록실' },
-  { href: '/predictions', label: '우승 확률' },
-  { href: '/postseason', label: '포스트시즌' },
-  { href: '/compare', label: '선수 비교' },
-  { href: '/fa', label: 'FA 시장' },
+  { href: '/', label: '대시보드', match: '/' },
+  { href: '/records', label: '기록실', match: '/records' },
+  { href: '/teams', label: '구단 분석', match: '/teams' },
+  { href: '/predictions', label: '우승 확률', match: '/predictions' },
+  { href: '/postseason', label: '포스트시즌', match: '/postseason' },
+  { href: '/compare', label: '선수 비교', match: '/compare' },
+  { href: '/fa', label: 'FA 시장', match: '/fa' },
 ];
 
 export const Header: React.FC<HeaderProps> = ({ favoriteTeam, onFavoriteTeamChange }) => {
@@ -41,11 +42,15 @@ export const Header: React.FC<HeaderProps> = ({ favoriteTeam, onFavoriteTeamChan
 
           <nav className="ml-2 hidden gap-0.5 lg:flex">
             {NAV.map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const targetHref =
+                item.href === '/teams'
+                  ? `/teams/${favoriteAsset ? favoriteTeam : 'SAMSUNG'}`
+                  : item.href;
+              const active = item.match === '/' ? pathname === '/' : pathname.startsWith(item.match);
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={targetHref}
                   className={`rounded-chip px-2.5 py-1.5 text-[13px] transition-colors ${
                     active ? 'bg-surface2 font-semibold text-fg' : 'font-medium text-fg2 hover:text-fg'
                   }`}
