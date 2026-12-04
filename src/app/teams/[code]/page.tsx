@@ -298,6 +298,7 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
 
 function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
   const [faPlayers, setFaPlayers] = useState(FA_2027);
+  const [buzzByPlayer, setBuzzByPlayer] = useState<Record<string, any>>({});
 
   useEffect(() => {
     let alive = true;
@@ -306,6 +307,7 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
       .then((json) => {
         if (alive && json?.success && Array.isArray(json.data?.players)) {
           setFaPlayers(json.data.players);
+          if (json.data.buzzByPlayer) setBuzzByPlayer(json.data.buzzByPlayer);
         }
       })
       .catch(() => {});
@@ -334,7 +336,7 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
   // 타 구단 미계약 FA 중 이 구단의 취약 포지션을 보강할 수 있거나 이 구단이 Top 3 행선지에 포함된 선수
   const externalTargets = faPlayers.filter((p) => !p.contract && p.team !== teamCode)
     .map((player) => {
-      const pred = predictDestination(player);
+      const pred = predictDestination(player, buzzByPlayer[player.name]);
       const match = pred?.topCandidates.find((c) => c.team === teamCode);
       const fillsWeakness = weakestRoles.some((w) => w.role === player.stats.role && w.rank >= 6);
       return { player, match, fillsWeakness };
@@ -421,7 +423,7 @@ function TeamStoveLeagueSection({ teamCode }: { teamCode: TeamCode }) {
           ) : (
             <div className="mt-3 space-y-2">
               {ownFA2027.map((p) => {
-                const pred = !p.contract ? predictDestination(p) : null;
+                const pred = !p.contract ? predictDestination(p, buzzByPlayer[p.name]) : null;
                 return (
                   <div
                     key={p.name}

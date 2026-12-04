@@ -1,6 +1,6 @@
 import { TEAM_ASSETS, TEAM_CODES, type TeamCode } from './team-assets';
 
-export const FA_AS_OF = '2026-12-03';
+export const FA_AS_OF = '2026-12-04';
 export const FA_SOURCES = {
   approved: 'https://koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12243',
   eligible: 'https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12242',
@@ -64,6 +64,19 @@ export type TeamNeedsProfile = {
   positionWar: Record<FAPositionRole, number>;
 };
 
+export type LiveBuzzHeadline = {
+  title: string;
+  link: string;
+  outlet: string;
+  publishedDate: string;
+};
+
+export type LivePlayerBuzz = {
+  articleCount: number;
+  teamMentions: Partial<Record<TeamCode, number>>;
+  topHeadlines: LiveBuzzHeadline[];
+};
+
 export type FADestinationCandidate = {
   team: TeamCode;
   isRetention: boolean;
@@ -71,6 +84,10 @@ export type FADestinationCandidate = {
   roleWar: number;
   roleWarRank: number;
   rationale: string;
+  /** 최신 스토브리그 루머·보도에서 강하게 거론되는 구단인지 여부 */
+  isRumorHot?: boolean;
+  /** 최근 14일 실시간 뉴스에서 선수와 함께 언급된 횟수 */
+  mediaMentions?: number;
 };
 
 export type FADestinationPrediction = {
@@ -80,6 +97,10 @@ export type FADestinationPrediction = {
   topCandidates: readonly [FADestinationCandidate, FADestinationCandidate, FADestinationCandidate];
   compensationRule: string;
   reasons: string[];
+  /** 최신 스토브리그 보도·루머 요약 (확인된 주요 매물 대상) */
+  buzzSummary?: string;
+  /** 실시간 뉴스 스캔에서 수집된 최근 관련 헤드라인 */
+  liveHeadlines?: LiveBuzzHeadline[];
 };
 
 export type FASimulationRoleImpact = {
@@ -942,11 +963,215 @@ export function positionWarRank(team: TeamCode, role: FAPositionRole): number {
   return sorted.indexOf(team) + 1;
 }
 
+type StoveLeagueTeamBuzz = {
+  delta: number;
+  note: string;
+  hot?: boolean;
+};
+
+type StoveLeaguePlayerBuzz = {
+  summary: string;
+  teams: Partial<Record<TeamCode, StoveLeagueTeamBuzz>>;
+};
+
 /**
- * 유료 LLM API 호출 없이 네이버 2026 실제 성적·10개 구단 포지션별 WAR 결손도·FA 보상 등급을
- * 결합해 상위 3개 예상 행선지 구단과 적합도 확률(%)을 계산하는 다요인 통계 모델.
+ * 2026-12-04 기준 실제 스토브리그 보도·루머·구단별 샐러리캡 동향을 반영한 가중치 사전.
+ * (구자욱의 SSG 8년 308억 계약 직후 재편된 원태인·홍창기·박동원·김호령 등 주요 FA 구도 반영)
  */
-export function predictDestination(player: FAPlayer): FADestinationPrediction | null {
+export const STOVE_LEAGUE_BUZZ_2026: Record<string, StoveLeaguePlayerBuzz> = {
+  원태인: {
+    summary:
+      '구자욱의 SSG 이적(8년 308억) 직후 삼성의 잔류 총력전과 NC 다이노스의 적극 참전·영입 임박 루머가 정면 충돌 중이며, KIA도 선발 보강 경쟁 구단으로 거론됩니다.',
+    teams: {
+      NC: {
+        delta: 2.25,
+        hot: true,
+        note: '엔씨소프트 실적 반등과 토종 선발 보강 1순위 기조 속에 에이전시 접촉 및 영입 임박 루머가 가장 뜨겁습니다.',
+      },
+      SAMSUNG: {
+        delta: 0.4,
+        hot: true,
+        note: '구자욱 이탈 직후 이종열 단장이 직접 원태인 잔류 총력을 선언하며 프랜차이즈 에이스 사수에 올인하고 있습니다.',
+      },
+      KIA: {
+        delta: 1.55,
+        hot: true,
+        note: '선발진 강화를 위해 원태인 영입전 참전 및 오퍼 타진 후보 구단으로 꾸준히 거론되고 있습니다.',
+      },
+      DOOSAN: {
+        delta: 0.85,
+        note: '구자욱 영입전 불발 이후 대형 매물 다크호스 후보로 이름이 오르내립니다.',
+      },
+      SSG: {
+        delta: -2.4,
+        note: '구자욱(308억)·최지훈(67억) 등 401억 대형 지출로 추가 A등급 대형 FA 영입 여력이 크게 줄었습니다.',
+      },
+    },
+  },
+  홍창기: {
+    summary:
+      'LG와 합리적 조건을 두고 잔류 협상이 이어지는 가운데, 구자욱 영입전에서 물러난 두산의 "플랜B" 외야 최대어 및 KIA 이적설이 부상했습니다.',
+    teams: {
+      LG: {
+        delta: 0.25,
+        hot: true,
+        note: '팬 행사(러브기빙데이) 깜짝 방문 등 잔류 의지가 확인되나 구단이 오버페이 자제 기조로 조건을 조율 중입니다.',
+      },
+      DOOSAN: {
+        delta: 1.65,
+        hot: true,
+        note: '구자욱 영입전 불발 직후 외야·출루력 보강을 위한 가장 유력한 "플랜B" 영입 구단으로 급부상했습니다.',
+      },
+      KIA: {
+        delta: 1.35,
+        hot: true,
+        note: '리그 최정상급 출루 머신 영입 및 외야 타선 강화를 노리는 경쟁 구단으로 이적설이 거론됩니다.',
+      },
+      SSG: {
+        delta: -2.6,
+        note: '구자욱·최지훈·오태곤 계약으로 외야진 구성과 샐러리캡이 이미 완료되었습니다.',
+      },
+    },
+  },
+  박동원: {
+    summary:
+      '양의지 잔류 이후 FA 포수 최대어로, LG가 잔류 최우선(김민식 영입 플랜B 병행)을 유지하는 가운데 주전 포수 보강이 필요한 KT 등 접촉설이 나옵니다.',
+    teams: {
+      LG: {
+        delta: 0.35,
+        hot: true,
+        note: '구단이 잔류 총력 기조를 유지하면서 이탈 대비 김민식 영입으로 협상력을 병행 중입니다.',
+      },
+      KT: {
+        delta: 1.45,
+        hot: true,
+        note: '포수 WAR 하위권(1.46)으로 주전 안방마님 보강을 위한 접촉설·루머가 꾸준히 제기되고 있습니다.',
+      },
+      LOTTE: {
+        delta: 0.75,
+        note: '안방 장타력 및 주전 포수 이닝 소화력 보강 후보군으로 거론됩니다.',
+      },
+      SSG: {
+        delta: -2.0,
+        note: '401억 대형 지출 직후 추가 B등급 FA 영입 여력이 제한적입니다.',
+      },
+    },
+  },
+  김호령: {
+    summary:
+      '보상선수가 없는 C등급 최정상급 중견수로 KIA 재결합과 롯데의 외야 수비 보강 이적설(46억대 몸값 논쟁)이 핵심 구도를 이루고 있습니다.',
+    teams: {
+      KIA: {
+        delta: 0.35,
+        hot: true,
+        note: '시즌 중 두 차례 다년계약을 제시했으며, 나홀로 협상 장기화 속 원소속팀 재결합 가능성이 유력하게 점쳐집니다.',
+      },
+      LOTTE: {
+        delta: 1.45,
+        hot: true,
+        note: '보상선수 없는 C등급 중견수 매물로 외야 수비 강화를 위한 롯데 이적설과 몸값 논쟁이 가장 활발합니다.',
+      },
+      DOOSAN: {
+        delta: 0.75,
+        note: '외야 수비·주루 뎁스 보강이 필요한 수도권 후보군으로 거론됩니다.',
+      },
+      SSG: {
+        delta: -2.5,
+        note: '구자욱·최지훈·오태곤 영입으로 외야 포지션이 포화 상태입니다.',
+      },
+    },
+  },
+  정수빈: {
+    summary:
+      '2026 페어플레이상 수상과 함께 두산 프랜차이즈 잔류가 최우선 과제로 꼽히며, 외야 수비 보강이 필요한 KIA·롯데가 변수로 거론됩니다.',
+    teams: {
+      DOOSAN: {
+        delta: 0.85,
+        hot: true,
+        note: '프랜차이즈 핵심 중견수로 구단과 팬 모두 잔류를 최우선 과제로 두고 협상 중입니다.',
+      },
+      LOTTE: {
+        delta: 0.65,
+        note: '중견수 수비 안정화 수요에 따른 잠재 후보군으로 언급됩니다.',
+      },
+      KIA: {
+        delta: 0.55,
+        note: '김호령 협상 결과와 맞물린 외야 연쇄 이동 변수로 거론됩니다.',
+      },
+      SSG: {
+        delta: -2.3,
+        note: '구자욱·최지훈 계약으로 외야 추가 영입 수요가 소멸했습니다.',
+      },
+    },
+  },
+  최재훈: {
+    summary:
+      '한화 내부 FA 단속 1순위로 잔류 가능성이 높으며, FA 포수 삼국지(박동원·최재훈·김태군) 연쇄 이동 여부가 변수입니다.',
+    teams: {
+      HANWHA: {
+        delta: 0.9,
+        hot: true,
+        note: '한화 내부 FA 잔류 최우선 대상으로 투수진과 후배 포수들의 신뢰가 두텁습니다.',
+      },
+      KT: {
+        delta: 0.85,
+        note: '박동원 영입전 결과에 따른 B등급 베테랑 포수 대안 후보로 거론됩니다.',
+      },
+      LG: {
+        delta: 0.65,
+        note: '박동원 이탈 시나리오 발생 시 포수 연쇄 이동 카드로 언급됩니다.',
+      },
+    },
+  },
+  박상원: {
+    summary:
+      'A등급 보상 장벽 속 한화 핵심 불펜 잔류 총력이 유력하며, 불펜 WAR 최하위권인 NC·롯데의 필승조 보강 수요가 존재합니다.',
+    teams: {
+      HANWHA: {
+        delta: 0.75,
+        hot: true,
+        note: '한화 불펜 필승조 핵심으로 내부 잔류 총력 기조가 뚜렷합니다.',
+      },
+      NC: {
+        delta: 0.75,
+        note: '2026 불펜 WAR 하위권(-0.83)으로 불펜 보강 필요성이 큽니다.',
+      },
+      SSG: {
+        delta: -1.8,
+        note: '구자욱 대형 계약 직후 A등급 보상 부담을 감수하기 어렵습니다.',
+      },
+    },
+  },
+  김상수: {
+    summary:
+      'KT 내부 FA 6명 단속 기조 속에 조건을 조율 중이며, C등급 보상선수 면제 이점으로 내야 뎁스가 필요한 친정 삼성·롯데가 거론됩니다.',
+    teams: {
+      KT: {
+        delta: 0.55,
+        hot: true,
+        note: '구단 "집토끼 단속 우선" 기조 속에 베테랑 내야 중심축 잔류를 조율 중입니다.',
+      },
+      SAMSUNG: {
+        delta: 0.75,
+        note: '친정팀 내야 WAR 보강(리그 9위) 및 C등급 베테랑 복귀 시나리오가 거론됩니다.',
+      },
+      LOTTE: {
+        delta: 0.55,
+        note: '보상선수 없는 C등급 내야 유틸리티 보강 후보로 꼽힙니다.',
+      },
+    },
+  },
+};
+
+/**
+ * 네이버 2026 실제 성적·10개 구단 포지션별 WAR 결손도·FA 보상 등급에
+ * 최신 스토브리그 보도/루머·샐러리캡(구자욱 SSG 308억 등)·실시간 뉴스 팀 언급량(liveBuzz)을 결합해
+ * 상위 3개 예상 행선지 구단과 적합도 확률(%)을 계산한다.
+ */
+export function predictDestination(
+  player: FAPlayer,
+  liveBuzz?: LivePlayerBuzz | null,
+): FADestinationPrediction | null {
   if (player.contract) return null;
 
   const { role, war, summaryLine } = player.stats;
@@ -958,13 +1183,14 @@ export function predictDestination(player: FAPlayer): FADestinationPrediction | 
 
   // 등급별 타 구단 이적 장벽 (A등급이 가장 높고 C등급은 보호선수 보상이 없어 장벽이 낮다)
   const transferPenalty = player.grade === 'A' ? 1.05 : player.grade === 'B' ? 0.65 : 0.25;
+  const curatedBuzz = STOVE_LEAGUE_BUZZ_2026[player.name];
 
   const rawScores = TEAM_CODES.map((code) => {
     const profile = TEAM_NEEDS_2026[code];
     const teamRoleWar = profile.positionWar[role];
     const isOrig = code === player.team;
 
-    // 1. 포지션 결손도(수요): 리그 최강 대비 해당 구단의 포지션 WAR가 낮을수록 0~1.4점 상승
+    // 1. 포지션 결손도(수요): 리그 최강 대비 해당 구단의 포지션 WAR가 낮을수록 0~1.35점 상승
     const deficitScore = ((maxRoleWar - teamRoleWar) / span) * 1.35;
 
     // 2. 투·타 팀 보조 지표: 투수면 팀 ERA가 높을수록, 타자면 팀 OPS가 낮을수록 보강 유인 추가
@@ -973,17 +1199,37 @@ export function predictDestination(player: FAPlayer): FADestinationPrediction | 
         ? Math.max(0, (profile.era - 4.2) * 0.35)
         : Math.max(0, (0.775 - profile.ops) * 4.5);
 
-    if (isOrig) {
-      // 원소속팀 잔류 유인: 기본 프랜차이즈 가산점 + 선수 WAR 기여도 + 원소속팀 포지션 의존도
-      const franchiseBonus = 1.45 + Math.max(0, war) * 0.22;
-      const retentionNeed = deficitScore * 0.55;
-      return { code, logit: franchiseBonus + retentionNeed };
+    // 3. 스토브리그 보도·루머 가중치 + SSG 구자욱(308억)·최지훈(67억) 대형 계약 이후 샐러리캡·외야 포화 보정
+    const curatedTeamBuzz = curatedBuzz?.teams[code];
+    let buzzDelta = curatedTeamBuzz?.delta ?? 0;
+    if (!curatedTeamBuzz && !isOrig && code === 'SSG') {
+      if (role === '외야수') buzzDelta -= 1.6;
+      else if (player.grade === 'A' || player.grade === 'B') buzzDelta -= 0.9;
     }
 
-    // 타 구단 영입 유인: 포지션 결손도 + 팀 보조 지표 + 선수 가치 - FA 등급 보상 장벽
+    // 4. 실시간 14일 뉴스 언급량(liveBuzz) 보너스 (타 구단이 단독 기사에서 2회 이상 거론될 때 완만하게 반영)
+    const mentions = liveBuzz?.teamMentions?.[code] ?? 0;
+    const liveDelta =
+      !isOrig && mentions >= 2 && !(code === 'SSG' && buzzDelta < -1)
+        ? Math.min(0.65, Math.log1p(mentions) * 0.22)
+        : 0;
+
+    if (isOrig) {
+      const franchiseBonus = 1.45 + Math.max(0, war) * 0.22;
+      const retentionNeed = deficitScore * 0.55;
+      return { code, logit: franchiseBonus + retentionNeed + buzzDelta };
+    }
+
     const playerAppeal = Math.max(-0.2, war * 0.14);
     const contenderBoost = war >= 2.0 && profile.rank <= 5 ? 0.22 : 0;
-    const logit = deficitScore + teamStatNeed + playerAppeal + contenderBoost - transferPenalty;
+    const logit =
+      deficitScore +
+      teamStatNeed +
+      playerAppeal +
+      contenderBoost -
+      transferPenalty +
+      buzzDelta +
+      liveDelta;
     return { code, logit };
   });
 
@@ -1000,10 +1246,18 @@ export function predictDestination(player: FAPlayer): FADestinationPrediction | 
     const roleWar = TEAM_NEEDS_2026[code].positionWar[role];
     const rank = positionWarRank(code, role);
     const teamShort = TEAM_ASSETS[code].shortName;
+    const curatedTeamBuzz = curatedBuzz?.teams[code];
+    const mentions = liveBuzz?.teamMentions?.[code] ?? 0;
 
-    const rationale = isRetention
+    const baseStatRationale = isRetention
       ? `원소속팀 ${teamShort} 내 ${role} WAR 합계는 ${roleWar.toFixed(2)}(리그 ${rank}위)이며, 보상 부담 없이 전력을 유지할 수 있는 최우선 선택지입니다.`
       : `${teamShort}의 2026 시즌 ${role} 합산 WAR는 ${roleWar.toFixed(2)}(10개 구단 중 ${rank}위, 리그 평균 ${meanRoleWar.toFixed(2)})로 외부 ${role} 보강 수요가 높습니다.`;
+
+    const rationale = curatedTeamBuzz
+      ? `${curatedTeamBuzz.note} (2026 ${teamShort} ${role} WAR ${roleWar.toFixed(2)} · 리그 ${rank}위)`
+      : mentions >= 2 && !isRetention
+        ? `최근 14일 스토브리그 보도에서 ${teamShort}과(와) ${mentions}회 연계 거론되었으며, ${baseStatRationale}`
+        : baseStatRationale;
 
     return {
       team: code,
@@ -1012,6 +1266,8 @@ export function predictDestination(player: FAPlayer): FADestinationPrediction | 
       roleWar,
       roleWarRank: rank,
       rationale,
+      isRumorHot: Boolean(curatedTeamBuzz?.hot || (!isRetention && mentions >= 3)),
+      mediaMentions: mentions > 0 ? mentions : undefined,
     };
   };
 
@@ -1032,8 +1288,11 @@ export function predictDestination(player: FAPlayer): FADestinationPrediction | 
     confidence: '낮음',
     topCandidates,
     compensationRule: GRADE_COMPENSATION_RULES[player.grade],
+    buzzSummary: curatedBuzz?.summary,
+    liveHeadlines: liveBuzz?.topHeadlines,
     reasons: [
       `2026 시즌 실적: ${summaryLine}`,
+      ...(curatedBuzz?.summary ? [`스토브리그 동향: ${curatedBuzz.summary}`] : []),
       `1순위 ${TEAM_ASSETS[first.team].name}(${first.probability}%): ${first.rationale}`,
       `2순위 경쟁 후보 ${TEAM_ASSETS[second.team].name}(${second.probability}%): ${second.rationale}`,
       GRADE_COMPENSATION_RULES[player.grade],

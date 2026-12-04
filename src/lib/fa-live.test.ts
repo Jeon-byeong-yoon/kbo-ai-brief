@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectConfirmedContractsFromRss,
+  extractLiveBuzzFromRss,
   parseGoogleNewsRss,
   type RssNewsItem,
 } from '@/lib/fa-live';
@@ -108,5 +109,32 @@ describe('fa-live multi-outlet consensus detector', () => {
     expect(items).toHaveLength(1);
     expect(items[0].title).toBe('구자욱, SSG와 8년 308억 계약 - 연합뉴스');
     expect(items[0].link).toBe('https://news.google.com/rss/articles/abc');
+  });
+
+  it('extracts per-player live team mentions while excluding cross-player headlines', () => {
+    const now = new Date('2026-12-04T06:00:00Z').getTime();
+    const items: RssNewsItem[] = [
+      {
+        title: 'NC, FA 최대어 원태인 잡는다 - 연합뉴스',
+        link: 'https://example.com/b1',
+        pubDate: new Date('2026-12-04T03:00:00Z'),
+      },
+      {
+        title: '3년간 외부 FA 없던 NC, 원태인 영입전 총력 - 스포츠조선',
+        link: 'https://example.com/b2',
+        pubDate: new Date('2026-12-04T02:00:00Z'),
+      },
+      {
+        // 구자욱과 동시 언급된 기사는 SSG 오염 방지를 위해 제외
+        title: '구자욱은 SSG 갔다…원태인은 어디로 - OSEN',
+        link: 'https://example.com/b3',
+        pubDate: new Date('2026-12-04T01:00:00Z'),
+      },
+    ];
+
+    const buzz = extractLiveBuzzFromRss(items, unsigned, allNames, now);
+    expect(buzz['원태인']?.teamMentions.NC).toBe(2);
+    expect(buzz['원태인']?.teamMentions.SSG).toBeUndefined();
+    expect(buzz['원태인']?.topHeadlines).toHaveLength(2);
   });
 });
