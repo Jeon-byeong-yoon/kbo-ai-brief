@@ -1,4 +1,11 @@
-import { FA_2027, FA_AS_OF, type FAContract, type FAPlayer } from '@/lib/fa-market';
+import {
+  FA_2027,
+  FA_AS_OF,
+  type FAContract,
+  type FAPlayer,
+  type LiveBuzzHeadline,
+  type LivePlayerBuzz,
+} from '@/lib/fa-market';
 import type { TeamCode } from '@/lib/team-assets';
 
 export interface RssNewsItem {
@@ -13,6 +20,8 @@ export interface LiveFAMarketPayload {
   scannedHeadlines: number;
   liveDetectedNames: string[];
   players: FAPlayer[];
+  /** 미계약 선수별 최근 14일 실시간 뉴스 팀 언급량 및 대표 헤드라인 */
+  buzzByPlayer: Record<string, LivePlayerBuzz>;
 }
 
 const FA_WINDOW_START_MS = Date.parse('2026-11-16T00:00:00Z');
@@ -220,14 +229,79 @@ export function mergeLiveFAContracts(
   });
 }
 
+/**
+ * 최근 14일 실시간 FA 보도 헤드라인에서 미계약 선수별 구단 연계 언급 횟수와 대표 기사 2건을 추출한다.
+ * 타 FA 선수와 동시 언급된 기사는 교차 오염(예: 구자욱 SSG 이적 기사) 방지를 위해 제외한다.
+ */
+export function extractLiveBuzzFromRss(
+  items: readonly RssNewsItem[],
+  unsignedPlayers: readonly Pick<FAPlayer, 'name' | 'team'>[],
+  allFANames: readonly string[],
+  nowMs = Date.now(),
+): Record<string, LivePlayerBuzz> {
+  const cutoffMs = nowMs - 1000 * 60 * 60 * 24 * 14;
+  const result: Record<string, LivePlayerBuzz> = {};
+
+  for (const player of unsignedPlayers) {
+    const teamMentions: Partial<Record<TeamCode, number>> = {};
+    const seenOutlets = new Set<string>();
+    const seenHeadlines = new Set<string>();
+    const topHeadlines: LiveBuzzHeadline[] = [];
+    let articleCount = 0;
+
+    const matchedItems = items
+      .filter((item) => item.pubDate.getTime() >= cutoffMs)
+      .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+
+    for (const item of matchedItems) {
+      const { headline, outlet } = splitHeadlineAndOutlet(item.title);
+      if (!headline.includes(player.name)) continue;
+
+      const mentionedOthers = allFANames.filter(
+        (other) => other !== player.name && headline.includes(other),
+      );
+      if (mentionedOthers.length > 0) continue;
+
+      const dedupeKey = headline.slice(0, 32);
+      if (seenHeadlines.has(dedupeKey)) continue;
+      seenHeadlines.add(dedupeKey);
+
+      articleCount += 1;
+      for (const [code, re] of TEAM_PATTERNS) {
+        if (re.test(headline)) {
+          teamMentions[code] = (teamMentions[code] ?? 0) + 1;
+        }
+      }
+
+      if (topHeadlines.length < 2 && !seenOutlets.has(outlet)) {
+        seenOutlets.add(outlet);
+        topHeadlines.push({
+          title: headline,
+          link: item.link,
+          outlet,
+          publishedDate: formatKstDate(item.pubDate),
+        });
+      }
+    }
+
+    if (articleCount > 0) {
+      result[player.name] = {
+        articleCount,
+        teamMentions,
+        topHeadlines,
+      };
+    }
+  }
+
+  return result;
+}
+
 const LIVE_CACHE_TTL_MS = 1000 * 60 * 10; // 10분
 let cachedLive: { expiresAt: number; payload: LiveFAMarketPayload } | null = null;
 let inflightLive: Promise<LiveFAMarketPayload> | null = null;
 
-async function fetchRssBatch(playerNames: string[]): Promise<RssNewsItem[]> {
-  if (playerNames.length === 0) return [];
-  const namesQ = playerNames.join(' OR ');
-  const q = encodeURIComponent(`KBO FA 계약 억 (${namesQ}) when:30d`);
+async function fetchRssQuery(query: string): Promise<RssNewsItem[]> {
+  const q = encodeURIComponent(query);
   const url = `https://news.google.com/rss/search?q=${q}&hl=ko&gl=KR&ceid=KR:ko`;
   try {
     const res = await fetch(url, {
@@ -241,6 +315,18 @@ async function fetchRssBatch(playerNames: string[]): Promise<RssNewsItem[]> {
   } catch {
     return [];
   }
+}
+
+async function fetchRssBatch(playerNames: string[]): Promise<RssNewsItem[]> {
+  if (playerNames.length === 0) return [];
+  const namesQ = playerNames.join(' OR ');
+  return fetchRssQuery(`KBO FA 계약 억 (${namesQ}) when:30d`);
+}
+
+async function fetchBuzzBatch(playerNames: string[]): Promise<RssNewsItem[]> {
+  if (playerNames.length === 0) return [];
+  const namesQ = playerNames.join(' OR ');
+  return fetchRssQuery(`FA (${namesQ}) when:14d`);
 }
 
 export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMarketPayload> {
@@ -259,11 +345,21 @@ export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMar
       batches.push(unsigned.slice(i, i + batchSize).map((p) => p.name));
     }
 
-    const allItems = (await Promise.all(batches.map(fetchRssBatch))).flat();
+    const [contractBatches, buzzBatches] = await Promise.all([
+      Promise.all(batches.map(fetchRssBatch)),
+      Promise.all(batches.map(fetchBuzzBatch)),
+    ]);
+
+    const contractItems = contractBatches.flat();
+    const buzzItems = [...buzzBatches.flat(), ...contractItems];
     const allNames = FA_2027.map((p) => p.name);
-    const liveContracts = detectConfirmedContractsFromRss(allItems, unsigned, allNames, 2);
+
+    const liveContracts = detectConfirmedContractsFromRss(contractItems, unsigned, allNames, 2);
     const mergedPlayers = mergeLiveFAContracts(FA_2027, liveContracts);
     const liveDetectedNames = Object.keys(liveContracts);
+
+    const stillUnsigned = mergedPlayers.filter((p) => !p.contract);
+    const buzzByPlayer = extractLiveBuzzFromRss(buzzItems, stillUnsigned, allNames);
 
     const latestAnnounced = mergedPlayers
       .map((p) => p.contract?.announced)
@@ -274,9 +370,10 @@ export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMar
     const payload: LiveFAMarketPayload = {
       asOf: latestAnnounced && latestAnnounced > FA_AS_OF ? latestAnnounced : FA_AS_OF,
       lastCheckedAt: new Date().toISOString(),
-      scannedHeadlines: allItems.length,
+      scannedHeadlines: contractItems.length + buzzBatches.flat().length,
       liveDetectedNames,
       players: mergedPlayers,
+      buzzByPlayer,
     };
 
     cachedLive = {

@@ -16,6 +16,7 @@ import {
   simulateFASignings,
   type FAPlayer,
   type FAPositionRole,
+  type LivePlayerBuzz,
 } from '@/lib/fa-market';
 
 type Season = '2027' | '2028';
@@ -42,6 +43,7 @@ function SourceLink({ href, children }: { href: string; children: React.ReactNod
 export default function FAMarketPage() {
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
   const [players, setPlayers] = useState<FAPlayer[]>(FA_2027);
+  const [buzzByPlayer, setBuzzByPlayer] = useState<Record<string, LivePlayerBuzz>>({});
   const [asOf, setAsOf] = useState(FA_AS_OF);
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
   const [liveDetectedNames, setLiveDetectedNames] = useState<string[]>([]);
@@ -65,6 +67,7 @@ export default function FAMarketPage() {
       const json = await res.json();
       if (json?.success && json.data?.players) {
         setPlayers(json.data.players);
+        if (json.data.buzzByPlayer) setBuzzByPlayer(json.data.buzzByPlayer);
         if (json.data.asOf) setAsOf(json.data.asOf);
         if (json.data.lastCheckedAt) setLastCheckedAt(json.data.lastCheckedAt);
         setLiveDetectedNames(json.data.liveDetectedNames ?? []);
@@ -105,7 +108,7 @@ export default function FAMarketPage() {
   );
 
   const selected = players.find((player) => player.name === selectedName && !player.contract);
-  const prediction = selected ? predictDestination(selected) : null;
+  const prediction = selected ? predictDestination(selected, buzzByPlayer[selected.name]) : null;
   const signedCount = players.filter((player) => player.contract).length;
 
   const formattedCheckedTime = useMemo(() => {
@@ -281,6 +284,7 @@ export default function FAMarketPage() {
                     <PlayerRow
                       key={player.name}
                       player={player}
+                      liveBuzz={buzzByPlayer[player.name]}
                       selected={selectedName === player.name}
                       onSelect={() => setSelectedName(selectedName === player.name ? null : player.name)}
                     />
@@ -417,15 +421,17 @@ export default function FAMarketPage() {
 
 function PlayerRow({
   player,
+  liveBuzz,
   selected,
   onSelect,
 }: {
   player: FAPlayer;
+  liveBuzz?: LivePlayerBuzz;
   selected: boolean;
   onSelect: () => void;
 }) {
   const signed = !!player.contract;
-  const prediction = !signed ? predictDestination(player) : null;
+  const prediction = !signed ? predictDestination(player, liveBuzz) : null;
 
   return (
     <div
@@ -490,7 +496,21 @@ function PlayerRow({
               <span className="text-[13px] font-semibold text-fg2">계약 미정</span>
               {prediction && (
                 <span className="text-xs text-fg3">
-                  · 모델 1순위: <strong className="font-semibold text-accent">{prediction.label}</strong>
+                  · 예상 Top 2:{' '}
+                  <strong className="font-semibold text-accent">
+                    {TEAM_ASSETS[prediction.topCandidates[0].team].shortName}{' '}
+                    {prediction.topCandidates[0].probability}%
+                  </strong>
+                  {' · '}
+                  <span className="font-medium text-fg2">
+                    {TEAM_ASSETS[prediction.topCandidates[1].team].shortName}{' '}
+                    {prediction.topCandidates[1].probability}%
+                  </span>
+                </span>
+              )}
+              {prediction?.buzzSummary && (
+                <span className="rounded-chip bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                  루머 반영
                 </span>
               )}
             </div>
@@ -541,11 +561,19 @@ function PlayerRow({
                   <div className="flex items-center gap-2">
                     <TeamBadge team={cand.team} size={24} radius={6} />
                     <div>
-                      <p className="text-[13px] font-bold text-fg">
-                        {idx + 1}순위 · {TEAM_ASSETS[cand.team].shortName}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[13px] font-bold text-fg">
+                          {idx + 1}순위 · {TEAM_ASSETS[cand.team].shortName}
+                        </p>
+                        {cand.isRumorHot && (
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 dark:text-amber-300">
+                            유력 루머
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[10.5px] text-fg3">
                         {cand.isRetention ? '원소속팀 잔류' : `외부 영입 · ${player.stats.role} WAR ${cand.roleWarRank}위`}
+                        {cand.mediaMentions ? ` · 최근 보도 ${cand.mediaMentions}건` : ''}
                       </p>
                     </div>
                   </div>
@@ -561,6 +589,35 @@ function PlayerRow({
               </div>
             ))}
           </div>
+
+          {(prediction.buzzSummary || (prediction.liveHeadlines && prediction.liveHeadlines.length > 0)) && (
+            <div className="mt-3 rounded-control border border-line bg-surface px-3.5 py-2.5 text-[11.5px]">
+              {prediction.buzzSummary && (
+                <p className="leading-relaxed text-fg2">
+                  <span className="mr-1.5 font-bold text-fg">스토브리그 루머 동향:</span>
+                  {prediction.buzzSummary}
+                </p>
+              )}
+              {prediction.liveHeadlines && prediction.liveHeadlines.length > 0 && (
+                <div className="mt-2 flex flex-col gap-1 border-t border-hair pt-2">
+                  {prediction.liveHeadlines.map((h) => (
+                    <a
+                      key={h.link}
+                      href={h.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 text-[11px] text-fg2 hover:text-accent"
+                    >
+                      <span className="truncate">• {h.title}</span>
+                      <span className="shrink-0 text-fg3">
+                        {h.outlet} ({h.publishedDate.slice(5)}) ↗
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <p className="mt-3 text-[11.5px] text-fg3">
             보상 규정: {prediction.compensationRule}

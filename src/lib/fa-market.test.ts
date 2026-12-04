@@ -72,4 +72,25 @@ describe('FA market snapshot & multi-factor destination model', () => {
     expect(sim.compensationSummary.gradeCCount).toBe(1);
     expect(sim.compensationSummary.protected20Count).toBe(1);
   });
+
+  it('reflects Dec 2026 Stove League buzz and post-Koo SSG cap constraints for major FAs', () => {
+    const won = predictDestination(FA_2027.find((p) => p.name === '원태인')!)!;
+    const wonTeams = won.topCandidates.map((c) => c.team);
+    expect(wonTeams).toContain('NC');
+    expect(wonTeams).toContain('SAMSUNG');
+    expect(wonTeams).toContain('KIA');
+    expect(wonTeams).not.toContain('SSG');
+
+    const hong = predictDestination(FA_2027.find((p) => p.name === '홍창기')!)!;
+    const hongTeams = hong.topCandidates.map((c) => c.team);
+    expect(hongTeams).toContain('LG');
+    expect(hongTeams).toContain('DOOSAN');
+    expect(hongTeams).toContain('KIA');
+
+    const park = predictDestination(FA_2027.find((p) => p.name === '박동원')!)!;
+    expect(park.topCandidates.map((c) => c.team)).toContain('KT');
+
+    const kim = predictDestination(FA_2027.find((p) => p.name === '김호령')!)!;
+    expect(kim.topCandidates.map((c) => c.team)).toContain('LOTTE');
+  });
 });
