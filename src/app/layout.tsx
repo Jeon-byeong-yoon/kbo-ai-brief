@@ -1,14 +1,32 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
+import { MobileAppShell } from '@/components/MobileAppShell';
 
 export const metadata: Metadata = {
-  title: 'KBO AI Brief - 준실시간 KBO 야구 경기 정보 & AI 관전 포인트',
+  title: 'KBO AI Brief - 준실시간 KBO 야구 경기 정보 & 데이터 분석',
   description:
-    'KBO 리그 경기 실시간 스코어, 팀 순위, 연도별 기록실, 우승 확률 예측, 투구 위치까지 보는 야구 정보 웹앱입니다.',
+    'KBO 리그 경기 실시간 스코어, 팀 순위, 2008–2026 연도별 기록실, 시대 변천사, 통산 랭킹, 포스트시즌 대진표, FA 시장까지 보는 야구 데이터 웹앱입니다.',
+  applicationName: 'KBO Brief',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'KBO Brief',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F6F7F9' },
     { media: '(prefers-color-scheme: dark)', color: '#0C0D0F' },
@@ -34,7 +52,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
-      <body className="min-h-screen bg-bg font-sans text-fg antialiased">{children}</body>
+      <body className="min-h-screen bg-bg pb-[calc(64px+env(safe-area-inset-bottom))] font-sans text-fg antialiased lg:pb-0">
+        {children}
+        <MobileAppShell />
+      </body>
     </html>
   );
 }

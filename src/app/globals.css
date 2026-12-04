@@ -109,6 +109,12 @@
 
   body {
     @apply bg-bg text-fg antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* 기록·스코어가 들어가는 칸은 자릿수를 고정해 표가 흔들리지 않게 한다 */
