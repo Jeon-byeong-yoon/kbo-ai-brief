@@ -145,6 +145,13 @@ flowchart LR
 - [x] **14단계 (2차 고도화 4번) — 구단별 19년 순위 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 (`369edf5`)**
   - `src/lib/team-history.ts` & `src/lib/team-history.test.ts` & `src/app/api/teams/[code]/history/route.ts`: 각 구단의 2008~2026년 19개 시즌 정규·최종 순위, 한국시리즈 우승 연도, 가을야구 진출 횟수, 기간 평균 승률을 집계하고, 2017~2026 공식 WAR 제공 10개 시즌 동안 해당 구단 유니폼을 입고 포지션별(`투수·포수·1B·2B·3B·SS·외야3·지명타자`) 단일 시즌 최고 WAR을 기록한 프랜차이즈 역대 베스트 10(동일 선수 중복 제외·커리어 하이 단일 시즌 기준)을 선발
   - `src/components/teams/TeamHistorySection.tsx` & `src/app/teams/[code]/page.tsx`: 구단 상세 페이지에 순위/승률 전환 SVG 타임라인 차트(연도 점 클릭 시 해당 시즌 상세 기록으로 즉시 전환) 및 프랜차이즈 베스트 10 야구장 다이아몬드 포메이션·차점 경합 비교 패널을 연동
-- [x] **15단계 (2차 고도화 5번) — KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`/records?tab=ALL_TIME`)**
+- [x] **15단계 (2차 고도화 5번) — KBO 통산 랭킹 Top 20 & 현역 대기록(마일스톤) 달성 카운트다운 (`f76007c`)**
   - `src/lib/all-time-records.ts` & `src/lib/all-time-records.test.ts` & `src/app/api/seasons/all-time/route.ts`: 2007~2026 20개 시즌 네이버 스포츠 공식 투·타 기록을 무손실(누락 시즌 자동 재시도) 집계하고, 2007년 이전 데뷔 선수(박용택·최정·최형우·강민호·류현진·송진우·이승엽·양준혁·오승환·전준호·이종범 등 100여 명)는 KBO 공식 기록실(`koreabaseball.com`)에서 전체 통산 기록을 실시간 보정(30분 서버 캐시)하여 타자 5개 부문(`안타·홈런·타점·도루·WAR`)과 투수 6개 부문(`다승·탈삼진·세이브·홀드·이닝·WAR`) 공식 통산 Top 20 및 2026 현역 대기록 카운트다운을 산출
   - `src/components/records/AllTimeRecordsView.tsx` & `src/app/records/page.tsx` & `src/lib/command-palette.ts`: 기록실에 `통산 · 대기록` 탭 및 글로벌 검색 팔레트 바로가기를 연동하여 현역 마일스톤 카운트다운 카드, Top 3 포디움, Top 20 랭킹 테이블을 제공
+- [x] **16단계 — 구자욱 SSG 이적(8년 308억) 반영 · 실시간 다중 언론사 FA 계약 자동 감지 & 루머 결합 행선지 예측 (`3014d48`, `938cdca`)**
+  - `src/lib/fa-live.ts` & `src/app/api/fa/live/route.ts`: 무료 Google News 한국 야구 피드에서 2개 이상 독립 언론사 합의로 신규 FA 확정 계약을 10분 주기로 자동 감지·반영하고, 최근 14일 단독 기사 구단 언급량(Buzz)과 대표 헤드라인을 자동 추출
+  - `src/lib/fa-market.ts` & `src/app/fa/page.tsx` & `src/app/teams/[code]/page.tsx`: 구자욱 SSG 308억 이적 반영, SSG 401억 지출 이후 샐러리캡 보정, 원태인(NC·삼성·KIA)·홍창기(LG·두산·KIA)·박동원(LG·KT)·김호령(롯데·KIA) 등 최신 스토브리그 루머와 실시간 뉴스 언급량을 행선지 예측 Top 3에 결합
+- [x] **17단계 — Vercel 서울(`icn1`) 리전 고정 · Edge CDN 캐시 · 2008~2026 공식 스냅샷 무장애 고속화 (`c80744e`)**
+  - `vercel.json` & `src/lib/snapshots.ts` & `src/data/snapshots/*`: 미국 동부(`iad1`) 리전에서 발생하던 네이버 API 12초 타임아웃을 해결하기 위해 서울(`icn1`) 리전 고정 + 종료 시즌 2008~2026 공식 스냅샷 내장 + `s-maxage` CDN 캐시 적용으로 기록실 응답 속도를 30ms 이내로 단축
+- [x] **18단계 — KBO 역대 대형 FA · 비FA 다년계약 아카이브 (2008~2026) & 실제 WAR 가성비 (`793adf6`)**
+  - `src/lib/fa-history.ts` & `src/lib/fa-history.test.ts` & `src/app/api/fa/history/route.ts` & `src/components/fa/FAHistorySection.tsx`: 2008~2026 KBO 공식 발표 기준 34건(100억 클럽 22건 + 시대별 최고액 경신 계약)의 인플레이션 추이 SVG 그래프, 누적 총액 Top 5(`구자욱 428억` 등), 그리고 내장 2008~2026 공식 스냅샷과 자동 매칭한 계약 기간 실제 1군 성적 및 2017+ 공식 WAR 기준 1WAR당 비용(억/WAR)·가성비 등급을 `/fa?tab=history`에 구현

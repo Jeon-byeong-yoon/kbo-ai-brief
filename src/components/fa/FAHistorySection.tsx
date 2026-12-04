@@ -207,8 +207,12 @@ export const FAHistorySection: React.FC<FAHistorySectionProps> = ({ data }) => {
 
                 {points.map((p, idx) => {
                   const isTop = idx >= points.length - 2;
-                  // 인접한 2026년 2월(노시환 307)과 12월(구자욱 308) 라벨 겹침 방지
+                  const isFirst = idx === 0;
+                  const isLast = idx === points.length - 1;
+                  // 인접한 2026년 2월(노시환 307)과 12월(구자욱 308) 및 양 끝 라벨 겹침 방지
                   const labelOffsetY = idx === points.length - 2 ? 20 : -11;
+                  const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
+                  const labelX = isFirst ? p.x + 2 : isLast ? p.x - 2 : p.x;
                   return (
                     <g key={`${p.signedDate}-${p.playerName}`}>
                       <circle
@@ -219,9 +223,9 @@ export const FAHistorySection: React.FC<FAHistorySectionProps> = ({ data }) => {
                         strokeWidth="2.2"
                       />
                       <text
-                        x={p.x}
+                        x={labelX}
                         y={p.y + labelOffsetY}
-                        textAnchor="middle"
+                        textAnchor={anchor}
                         className={`tnum text-[10.5px] font-bold ${isTop ? 'fill-accent' : 'fill-fg'}`}
                       >
                         {p.playerName} {p.totalEok}억
