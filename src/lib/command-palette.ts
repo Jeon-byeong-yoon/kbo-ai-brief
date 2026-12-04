@@ -69,6 +69,16 @@ const STATIC_ACTIONS: GlobalCommandItem[] = [
     keywords: ['fa', '스토브리그', '시뮬레이터', '단장', '이적', '계약'],
   },
   {
+    id: 'act-fa-history',
+    category: 'ACTION',
+    categoryLabel: '주요 기능',
+    title: 'KBO 역대 대형 FA · 비FA 다년계약 아카이브 (2008~2026)',
+    subtitle: '구자욱 308억·노시환 307억·류현진 170억 등 100억 클럽 & 실제 WAR 가성비',
+    href: '/fa?tab=history',
+    badgeText: '역대 FA',
+    keywords: ['역대fa', '100억', '308억', '307억', '대형계약', '다년계약', '가성비', '구자욱', '노시환'],
+  },
+  {
     id: 'act-postseason-dream',
     category: 'ACTION',
     categoryLabel: '주요 기능',

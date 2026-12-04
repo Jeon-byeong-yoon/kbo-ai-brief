@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { ChampionBanner } from '@/components/ChampionBanner';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { FAHistorySection } from '@/components/fa/FAHistorySection';
 import { TEAM_ASSETS, TEAM_CODES, type TeamCode } from '@/lib/team-assets';
+import type { HistoricalFAArchive } from '@/lib/fa-history';
 import {
   FA_2027,
   FA_2028_CANDIDATES,
@@ -19,7 +21,7 @@ import {
   type LivePlayerBuzz,
 } from '@/lib/fa-market';
 
-type Season = '2027' | '2028';
+type Season = '2027' | '2028' | 'history';
 type Status = 'all' | 'signed' | 'pending';
 type RoleFilter = 'ALL' | FAPositionRole;
 
@@ -50,6 +52,8 @@ export default function FAMarketPage() {
   const [isRefreshingLive, setIsRefreshingLive] = useState(false);
 
   const [season, setSeason] = useState<Season>('2027');
+  const [historyArchive, setHistoryArchive] = useState<HistoricalFAArchive | null>(null);
+  const [historyState, setHistoryState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [status, setStatus] = useState<Status>('all');
   const [team, setTeam] = useState<TeamCode | 'ALL'>('ALL');
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('ALL');
@@ -58,7 +62,35 @@ export default function FAMarketPage() {
 
   useEffect(() => {
     setFavoriteTeam(localStorage.getItem('kbo_favorite_team') ?? 'NONE');
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'history' || tabParam === '2028' || tabParam === '2027') {
+      setSeason(tabParam);
+    }
   }, []);
+
+  useEffect(() => {
+    if (season !== 'history' || historyArchive) return;
+    let alive = true;
+    setHistoryState('loading');
+    fetch('/api/fa/history')
+      .then((res) => res.json())
+      .then((json) => {
+        if (!alive) return;
+        if (json?.success && json.data) {
+          setHistoryArchive(json.data);
+          setHistoryState('idle');
+        } else {
+          setHistoryState('error');
+        }
+      })
+      .catch(() => {
+        if (alive) setHistoryState('error');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [season, historyArchive]);
 
   const syncLiveFA = async (force = false) => {
     setIsRefreshingLive(true);
@@ -182,10 +214,11 @@ export default function FAMarketPage() {
           </div>
         </section>
 
-        <div className="flex gap-2 border-b border-line" role="tablist" aria-label="FA 시즌">
+        <div className="flex gap-2 overflow-x-auto border-b border-line" role="tablist" aria-label="FA 시즌">
           {([
             ['2027', '2027 FA · 현재 시장'],
             ['2028', '2028 FA · 예상 후보'],
+            ['history', '역대 대형 계약 (2008~2026)'],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -193,7 +226,7 @@ export default function FAMarketPage() {
               role="tab"
               aria-selected={season === value}
               onClick={() => changeSeason(value)}
-              className={`border-b-2 px-3 pb-3 pt-1 text-[13px] font-semibold transition-colors sm:px-5 sm:text-sm ${
+              className={`shrink-0 border-b-2 px-3 pb-3 pt-1 text-[13px] font-semibold transition-colors sm:px-5 sm:text-sm ${
                 season === value ? 'border-accent text-accent' : 'border-transparent text-fg2 hover:text-fg'
               }`}
             >
@@ -202,6 +235,22 @@ export default function FAMarketPage() {
           ))}
         </div>
 
+        {season === 'history' ? (
+          historyState === 'loading' ? (
+            <div className="rounded-card border border-line bg-surface py-20 text-center shadow-card">
+              <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-line border-t-accent" />
+              <p className="text-[13px] text-fg2">
+                2008~2026 역대 대형 FA · 비FA 다년계약과 실제 WAR 가성비를 집계하는 중입니다
+              </p>
+            </div>
+          ) : historyState === 'error' || !historyArchive ? (
+            <div className="rounded-card border border-line bg-surface py-20 text-center shadow-card">
+              <p className="text-[13px] text-fg2">역대 대형 계약 아카이브를 불러오지 못했습니다.</p>
+            </div>
+          ) : (
+            <FAHistorySection data={historyArchive} />
+          )
+        ) : (
         <section className="rounded-card border border-line bg-surface shadow-card">
           <div className="flex flex-col gap-3 border-b border-hair p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div>
@@ -210,7 +259,7 @@ export default function FAMarketPage() {
               </h2>
               <p className="mt-0.5 text-xs text-fg3">
                 {season === '2027'
-                  ? 'KBO 공식 승인 22명 · 계약 발표는 확인된 4건만 반영 · 2026 시즌 WAR 순 정렬'
+                  ? `KBO 공식 승인 ${players.length}명 · 계약 확인 ${signedCount}건 · 2026 시즌 WAR 순 정렬`
                   : 'KBO 공식 공시 전 · 비공식 참고 목록이며 2026 시즌 WAR 순으로 정렬'}
               </p>
             </div>
@@ -326,6 +375,7 @@ export default function FAMarketPage() {
             )}
           </div>
         </section>
+        )}
 
         {/* "내가 단장이라면" FA 영입·잔류 시뮬레이터 */}
         <FAGMSimulatorSection favoriteTeam={favoriteTeam} players={players} />
