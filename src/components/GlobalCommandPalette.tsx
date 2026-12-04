@@ -150,11 +150,11 @@ export const GlobalCommandPalette: React.FC = () => {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="통합 검색 팔레트 열기 (Cmd+K)"
-        className="flex h-[34px] items-center gap-2 rounded-control border border-line bg-surface2/55 px-2.5 text-xs text-fg2 transition-colors hover:border-accent/50 hover:bg-surface2 hover:text-fg"
+        className="flex h-[34px] w-[34px] items-center justify-center gap-2 rounded-control border border-line bg-surface2/55 text-xs text-fg2 transition-colors hover:border-accent/50 hover:bg-surface2 hover:text-fg sm:w-auto sm:px-2.5"
       >
         <SearchIcon size={14} className="text-fg3" />
         <span className="hidden sm:inline">선수·구단·시즌 검색</span>
-        <kbd className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-fg3 shadow-sm">
+        <kbd className="hidden rounded bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-fg3 shadow-sm sm:inline-block">
           ⌘K
         </kbd>
       </button>
