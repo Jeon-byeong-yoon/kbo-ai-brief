@@ -52,7 +52,7 @@ async function fetchRoster(
         playerId: str(r.playerId),
         name,
         backNumber: str(r.backNumber),
-        position: isHitter ? resolveHitterPosition(name, r.profile) : '투수',
+        position: isHitter ? resolveHitterPosition(name, r.profile, year, str(r.playerId)) : '투수',
         primary: isHitter
           ? num(r.hitterHra).toFixed(3).replace(/^0/, '')
           : num(r.pitcherEra).toFixed(2),
@@ -129,7 +129,7 @@ function buildTeamPageFromSnapshot(code: TeamCode, year: number): TeamPage | nul
       playerId: h.playerId,
       name: h.name,
       backNumber: '',
-      position: resolveHitterPosition(h.name, h.position),
+      position: resolveHitterPosition(h.name, h.position, year, h.playerId),
       primary: h.avg.toFixed(3).replace(/^0/, ''),
       primaryLabel: '타율',
       games: h.games,

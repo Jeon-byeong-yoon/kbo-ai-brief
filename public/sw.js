@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kbo-brief-pwa-v1';
+const CACHE_NAME = 'kbo-brief-pwa-v2';
 const STATIC_ASSETS = ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -28,13 +28,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 정적 자산(Next 빌드 청크·아이콘·엠블럼)은 캐시 우선 + 백그라운드 갱신
-  const isStatic =
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname.startsWith('/teams/');
+  // Next.js JS/CSS 청크 및 HMR 요청은 절대 가로채지 않는다 (버전 불일치 무한 새로고침 방지)
+  if (url.pathname.startsWith('/_next/')) return;
 
-  if (isStatic) {
+  // 앱 아이콘·구단 엠블럼 이미지만 캐시 우선 + 백그라운드 갱신
+  const isImageAsset =
+    url.pathname.startsWith('/icons/') || url.pathname.startsWith('/teams/');
+
+  if (isImageAsset) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const fetched = fetch(req)
@@ -52,16 +53,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 페이지 및 API는 항상 최신 데이터를 우선(Network-First), 오프라인일 때만 캐시 폴백
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok && (req.mode === 'navigate' || url.pathname.startsWith('/api/seasons/'))) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req)),
-  );
+  // 페이지 탐색만 Network-First + 오프라인 폴백 (API·기타 요청은 브라우저 기본 처리)
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+  }
 });

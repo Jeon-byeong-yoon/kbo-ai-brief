@@ -44,6 +44,21 @@ describe('Golden Glove 8 categories (1B, 2B, 3B, SS, OF, C, P, DH) & position ma
     expect(resolveHitterPosition('박민우', JSON.stringify({ position: '내야수' }))).toBe('2루수');
   });
 
+  it('resolves historical season positions and homonyms accurately by year and playerId', () => {
+    expect(resolveHitterPosition('김현수', undefined, 2018)).toBe('외야수');
+    expect(resolveHitterPosition('김현수', undefined, 2020)).toBe('외야수');
+    expect(resolveHitterPosition('김현수', undefined, 2026)).toBe('1루수');
+    expect(resolveHitterPosition('채은성', undefined, 2018)).toBe('외야수');
+    expect(resolveHitterPosition('채은성', undefined, 2023)).toBe('1루수');
+    expect(resolveHitterPosition('김재환', undefined, 2018)).toBe('외야수');
+    expect(resolveHitterPosition('강백호', undefined, 2020)).toBe('1루수');
+    expect(resolveHitterPosition('김선빈', undefined, 2017)).toBe('유격수');
+    expect(resolveHitterPosition('김선빈', undefined, 2021)).toBe('2루수');
+    expect(resolveHitterPosition('이재원', undefined, 2018, '76812')).toBe('포수');
+    expect(resolveHitterPosition('이재원', undefined, 2022, '68106')).toBe('외야수');
+    expect(resolveHitterPosition('이원석', undefined, 2018, '75566')).toBe('3루수');
+  });
+
   it('selects 10 distinct Golden Glove slots by exact defensive position and keeps outfielders out of DH when primary DHs exist', () => {
     const race = computeGoldenGloveRace(SAMPLE_2026);
     expect(race.hasWar).toBe(true);

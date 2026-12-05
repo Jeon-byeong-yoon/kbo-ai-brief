@@ -53,13 +53,15 @@ function toTeam(raw: Raw): SeasonTeamRecord {
 
 function toHitter(raw: Raw): SeasonHitterRecord {
   const name = str(raw.playerName);
+  const year = num(raw.year);
+  const playerId = str(raw.playerId);
   return {
     rank: num(raw.ranking),
     qualified: raw.isQualified === true,
     name,
     team: str(raw.teamShortName) || str(raw.teamName),
-    playerId: str(raw.playerId),
-    position: resolveHitterPosition(name, raw.profile),
+    playerId,
+    position: resolveHitterPosition(name, raw.profile, year || undefined, playerId),
     games: num(raw.hitterGameCount),
     avg: num(raw.hitterHra, 3),
     hits: num(raw.hitterHit),

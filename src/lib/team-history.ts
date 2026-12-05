@@ -307,7 +307,7 @@ export async function fetchTeamFranchiseHistory(
         playerId: str(h.playerId),
         name,
         year: job.year,
-        position: resolveHitterPosition(name, h.profile),
+        position: resolveHitterPosition(name, h.profile, job.year, str(h.playerId)),
         playerType: 'HITTER',
         war,
         headlineStat: `WAR ${war.toFixed(2)}`,

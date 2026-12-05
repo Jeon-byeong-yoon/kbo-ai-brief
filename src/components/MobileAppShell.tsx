@@ -99,9 +99,22 @@ export const MobileAppShell: React.FC = () => {
   }, [moreOpen, pathname]);
 
   useEffect(() => {
-    // 1) Service Worker 등록 (프로덕션·HTTPS 또는 localhost)
+    // 1) 프로덕션에서만 Service Worker 등록 (개발 모드에서는 HMR 충돌 방지를 위해 기존 SW 해제)
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      } else {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+            .catch(() => {});
+        }
+      }
     }
 
     // 2) 이미 홈 화면 앱(Standalone)으로 실행 중인지 판별
