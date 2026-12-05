@@ -1,6 +1,8 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import { CAREER_FROM } from '@/types/player-career';
 import { findTeam } from '@/lib/team-assets';
+import { FIRST_SEASON } from '@/types/season';
 
 type Raw = Record<string, any>;
 
@@ -52,8 +54,79 @@ function teamOf(r: Raw): { name: string; code: string } {
  *
  * 호출이 40회 남짓이지만 끝난 시즌은 일주일 캐시라 한 번만 무겁다.
  */
+let cachedSnapshotIndex: PlayerIndexEntry[] | null = null;
+
+function buildSnapshotPlayerIndex(): PlayerIndexEntry[] {
+  if (cachedSnapshotIndex) return cachedSnapshotIndex;
+
+  const byId = new Map<string, PlayerIndexEntry>();
+  const seasons = new Map<string, { hitter: number; pitcher: number }>();
+
+  const upsert = (
+    id: string,
+    name: string,
+    teamLabel: string,
+    year: number,
+    playerType: 'BATTER' | 'PITCHER',
+  ) => {
+    if (!id) return;
+    const count = seasons.get(id) ?? { hitter: 0, pitcher: 0 };
+    if (playerType === 'BATTER') count.hitter += 1;
+    else count.pitcher += 1;
+    seasons.set(id, count);
+
+    const asset = findTeam(teamLabel);
+    const teamName = asset?.name ?? teamLabel;
+    const teamCode = asset?.code ?? '';
+
+    const prev = byId.get(id);
+    if (!prev) {
+      byId.set(id, {
+        playerId: id,
+        name,
+        teamName,
+        teamCode,
+        playerType,
+        firstYear: year,
+        lastYear: year,
+      });
+      return;
+    }
+    if (year < prev.firstYear) prev.firstYear = year;
+    if (year >= prev.lastYear) {
+      prev.lastYear = year;
+      prev.name = name || prev.name;
+      if (teamName) {
+        prev.teamName = teamName;
+        prev.teamCode = teamCode;
+      }
+    }
+  };
+
+  for (let y = FIRST_SEASON; y <= SNAPSHOT_MAX_YEAR; y += 1) {
+    const snap = getSeasonSnapshot(y);
+    if (!snap) continue;
+    for (const h of snap.hitters) upsert(h.playerId, h.name, h.team, y, 'BATTER');
+    for (const p of snap.pitchers) upsert(p.playerId, p.name, p.team, y, 'PITCHER');
+  }
+
+  for (const [id, entry] of byId) {
+    const count = seasons.get(id);
+    if (count) entry.playerType = count.pitcher > count.hitter ? 'PITCHER' : 'BATTER';
+  }
+
+  cachedSnapshotIndex = [...byId.values()];
+  return cachedSnapshotIndex;
+}
+
 export async function fetchPlayerIndex(): Promise<PlayerIndexEntry[]> {
   const thisYear = new Date().getFullYear();
+
+  // 2008~2026 확정 시즌은 내장 스냅샷으로 2ms 만에 전체 색인(2,156명+) 반환
+  if (thisYear <= SNAPSHOT_MAX_YEAR) {
+    return buildSnapshotPlayerIndex();
+  }
+
   const years: number[] = [];
   for (let y = CAREER_FROM; y <= thisYear; y += 1) years.push(y);
 

@@ -100,6 +100,15 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
     };
   }, [code, year]);
 
+  useEffect(() => {
+    if (!team) return;
+    if (typeof window !== 'undefined' && window.location.hash === '#team-history') {
+      requestAnimationFrame(() => {
+        document.getElementById('team-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [team]);
+
   const years = useMemo(
     () => Array.from({ length: latestSeason - FIRST_SEASON + 1 }, (_, i) => latestSeason - i),
     [latestSeason],
@@ -240,50 +249,75 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
                 <Stat label="팀 타율" value={team.battingAvg.toFixed(3).replace(/^0/, '')} />
                 <Stat label="팀 평균자책" value={team.era.toFixed(2)} />
                 <Stat label="득점" value={String(team.runs)} />
-                <Stat label="실점" value={String(team.runsAllowed)} />
+                <Stat
+                  label="실점"
+                  value={team.runsAllowed !== null ? String(team.runsAllowed) : '—'}
+                />
               </div>
             </section>
+          </>
+        )}
 
-            {/* 2026 스토브리그 & 포지션별 WAR 진단 섹션 */}
+        {/* 구단 스토브리그 & 19개년 순위 타임라인 · 프랜차이즈 베스트 10은 시즌 API와 독립적으로 항상 표시 */}
+        {resolvedTeamCode && (
+          <>
             <TeamStoveLeagueSection teamCode={resolvedTeamCode} />
 
-            {/* 구단 19개년 순위·승률 타임라인 & 프랜차이즈 단일 시즌 역대 베스트 10 */}
-            <TeamHistorySection
-              teamCode={resolvedTeamCode}
-              activeYear={year}
-              onSelectYear={setYear}
-            />
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card title="월별 성적">
-                <MonthlyRecord rows={team.monthly} />
-              </Card>
-
-              <Card title="상대별 전적">
-                <VsRecord rows={team.vs} />
-              </Card>
-
-              <Card title="최근 10경기">
-                <GameList rows={team.recent} />
-              </Card>
-
-              <Card
-                title="남은 경기"
-                hint={
-                  trueLeft > scheduledLeft
-                    ? `일정 ${scheduledLeft}경기 · 실제 ${trueLeft}경기`
-                    : undefined
-                }
-              >
-                <GameList rows={team.upcoming} upcoming />
-                {trueLeft > scheduledLeft && (
-                  <p className="pt-2 text-2xs leading-relaxed text-fg3">
-                    우천 순연 후 편성일이 아직 공지되지 않은 {trueLeft - scheduledLeft}경기는
-                    일정에 없습니다. 공지되면 자동으로 들어옵니다.
-                  </p>
-                )}
-              </Card>
+            <div id="team-history" className="scroll-mt-20">
+              <TeamHistorySection
+                teamCode={resolvedTeamCode}
+                activeYear={year}
+                onSelectYear={setYear}
+              />
             </div>
+          </>
+        )}
+
+        {team && resolvedTeamCode && (
+          <>
+            {(team.monthly.length > 0 ||
+              team.vs.length > 0 ||
+              team.recent.length > 0 ||
+              team.upcoming.length > 0) && (
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                {team.monthly.length > 0 && (
+                  <Card title="월별 성적">
+                    <MonthlyRecord rows={team.monthly} />
+                  </Card>
+                )}
+
+                {team.vs.length > 0 && (
+                  <Card title="상대별 전적">
+                    <VsRecord rows={team.vs} />
+                  </Card>
+                )}
+
+                {team.recent.length > 0 && (
+                  <Card title="최근 10경기">
+                    <GameList rows={team.recent} />
+                  </Card>
+                )}
+
+                {team.upcoming.length > 0 && (
+                  <Card
+                    title="남은 경기"
+                    hint={
+                      trueLeft > scheduledLeft
+                        ? `일정 ${scheduledLeft}경기 · 실제 ${trueLeft}경기`
+                        : undefined
+                    }
+                  >
+                    <GameList rows={team.upcoming} upcoming />
+                    {trueLeft > scheduledLeft && (
+                      <p className="pt-2 text-2xs leading-relaxed text-fg3">
+                        우천 순연 후 편성일이 아직 공지되지 않은 {trueLeft - scheduledLeft}경기는
+                        일정에 없습니다. 공지되면 자동으로 들어옵니다.
+                      </p>
+                    )}
+                  </Card>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <Roster rows={team.hitters} title="타자" />

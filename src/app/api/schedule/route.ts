@@ -35,12 +35,25 @@ export async function GET(request: NextRequest) {
 
   const year = Number(match[1]);
   const monthNumber = Number(match[2]);
+
+  // KBO 비시즌(12~2월)은 공식 경기가 없으므로 외부 API 대기 없이 즉시 반환
+  if (monthNumber === 12 || monthNumber === 1 || monthNumber === 2) {
+    return NextResponse.json(
+      { success: true, data: { month, days: [] } },
+      { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
+    );
+  }
+
   const from = `${month}-01`;
   const to = `${month}-${String(lastDayOfMonth(year, monthNumber)).padStart(2, '0')}`;
 
   try {
     const url = `${NAVER_SCHEDULE_URL}?fromDate=${from}&toDate=${to}&upperCategoryId=kbaseball&size=300`;
-    const response = await fetch(url, { headers: NAVER_HEADERS, next: { revalidate: REVALIDATE.preview } });
+    const response = await fetch(url, {
+      headers: NAVER_HEADERS,
+      next: { revalidate: REVALIDATE.preview },
+      signal: AbortSignal.timeout(5000),
+    });
     const json = await response.json();
 
     const games: Array<Record<string, unknown>> = (json?.result?.games ?? []).filter(

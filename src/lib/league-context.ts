@@ -1,5 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { inningsToOuts } from '@/lib/player-career';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 
 type Raw = Record<string, any>;
 
@@ -33,6 +34,39 @@ async function fetchPlayers(year: number, type: 'HITTER' | 'PITCHER', isCurrent:
  *
  * 출루율은 희생플라이가 없어 (안타 + 볼넷 + 사구) / (타수 + 볼넷 + 사구) 로 잡는다.
  */
+function leagueYearFromSnapshot(year: number): LeagueYear | null {
+  const snap = getSeasonSnapshot(year);
+  if (!snap) return null;
+
+  let weightedEra = 0;
+  let totalOuts = 0;
+  for (const p of snap.pitchers) {
+    const outs = inningsToOuts(p.innings);
+    if (outs <= 0) continue;
+    weightedEra += p.era * outs;
+    totalOuts += outs;
+  }
+
+  let weightedObp = 0;
+  let weightedSlg = 0;
+  let totalWeight = 0;
+  for (const h of snap.hitters) {
+    // 타석 가중 근사: 안타 / 타율 (타율 0이면 경기수)
+    const w = h.avg > 0 && h.hits > 0 ? h.hits / h.avg : h.games;
+    if (w <= 0) continue;
+    weightedObp += h.obp * w;
+    weightedSlg += h.slg * w;
+    totalWeight += w;
+  }
+
+  return {
+    year,
+    era: totalOuts > 0 ? weightedEra / totalOuts : 0,
+    obp: totalWeight > 0 ? weightedObp / totalWeight : 0,
+    slg: totalWeight > 0 ? weightedSlg / totalWeight : 0,
+  };
+}
+
 export async function fetchLeagueContext(
   fromYear: number,
   toYear: number,
@@ -43,6 +77,11 @@ export async function fetchLeagueContext(
 
   const rows = await Promise.all(
     years.map(async (year) => {
+      if (year <= SNAPSHOT_MAX_YEAR) {
+        const snapRow = leagueYearFromSnapshot(year);
+        if (snapRow && (snapRow.era > 0 || snapRow.obp > 0)) return snapRow;
+      }
+
       const isCurrent = year >= thisYear;
       const [pitchers, hitters] = await Promise.all([
         fetchPlayers(year, 'PITCHER', isCurrent).catch(() => [] as Raw[]),

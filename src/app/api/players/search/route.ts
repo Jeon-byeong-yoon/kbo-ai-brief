@@ -41,25 +41,49 @@ export async function GET(request: NextRequest) {
 
   try {
     const live = await fetchLivePlayerData();
-    const data = live.searchPlayers
+    const activeMatches = live.searchPlayers
       .filter((player) => player.name.includes(query))
       .sort((a, b) => {
         if (a.name === query) return -1;
         if (b.name === query) return 1;
         return a.name.localeCompare(b.name, 'ko');
-      })
-      .slice(0, 8);
+      });
+
+    let data = activeMatches.slice(0, 8);
+    if (data.length < 8) {
+      const seenIds = new Set(data.map((p) => p.playerId));
+      const careerIndex = await fetchPlayerIndex();
+      const careerExtras = searchIndex(careerIndex, query, 12)
+        .filter((p) => !seenIds.has(p.playerId))
+        .map((p) => ({
+          id: `${p.playerType.toLowerCase()}-${p.playerId}`,
+          playerId: p.playerId,
+          name: p.name,
+          team: p.teamName,
+          teamCode: p.teamCode,
+          position: p.playerType === 'PITCHER' ? '투수' : '야수',
+          playerType: p.playerType,
+          seasonYear: p.lastYear,
+          stats: [
+            {
+              label: '활동',
+              value: p.firstYear === p.lastYear ? `${p.firstYear}` : `${p.firstYear}~${p.lastYear}`,
+            },
+          ],
+        }));
+      data = [...data, ...careerExtras].slice(0, 8);
+    }
 
     return NextResponse.json({
       success: true,
       data,
       meta: {
         seasonYear: 2026,
-        statsThrough: '2026-07-23',
+        statsThrough: '2026-11-08',
         sourceUpdatedAt: live.sourceUpdatedAt,
         source: 'NAVER_SPORTS',
       },
-    });
+    }, { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } });
   } catch (error) {
     console.error('Error searching live KBO players:', error);
     return NextResponse.json(

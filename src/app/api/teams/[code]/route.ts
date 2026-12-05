@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { fetchTeamPage } from '@/lib/team-page';
 import { findTeam } from '@/lib/team-assets';
+import { SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 
 export async function GET(request: Request, context: { params: Promise<{ code: string }> }) {
   const { code } = await context.params;
@@ -20,7 +21,14 @@ export async function GET(request: Request, context: { params: Promise<{ code: s
         { status: 404 },
       );
     }
-    return NextResponse.json({ success: true, data });
+    const cacheControl =
+      year <= SNAPSHOT_MAX_YEAR
+        ? 'public, s-maxage=86400, stale-while-revalidate=604800'
+        : 'public, s-maxage=600, stale-while-revalidate=3600';
+    return NextResponse.json(
+      { success: true, data },
+      { headers: { 'Cache-Control': cacheControl } },
+    );
   } catch (error) {
     console.error(`[GET /api/teams/${code}] 오류:`, error);
     return NextResponse.json(

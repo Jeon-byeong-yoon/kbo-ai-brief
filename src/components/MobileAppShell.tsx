@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { TEAM_ASSETS, TEAM_CODES, TeamCode } from '@/lib/team-assets';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -86,6 +87,16 @@ export const MobileAppShell: React.FC = () => {
   const [isIos, setIsIos] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(true);
+  const [favoriteTeamCode, setFavoriteTeamCode] = useState<TeamCode>('SAMSUNG');
+
+  useEffect(() => {
+    const savedTeam = localStorage.getItem('kbo_favorite_team');
+    if (savedTeam && TEAM_CODES.includes(savedTeam as TeamCode)) {
+      setFavoriteTeamCode(savedTeam as TeamCode);
+    } else {
+      setFavoriteTeamCode('SAMSUNG');
+    }
+  }, [moreOpen, pathname]);
 
   useEffect(() => {
     // 1) Service Worker 등록 (프로덕션·HTTPS 또는 localhost)
@@ -251,7 +262,7 @@ export const MobileAppShell: React.FC = () => {
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="w-full rounded-t-[20px] border-t border-line bg-surface px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 shadow-pop"
+            className="max-h-[82vh] w-full overflow-y-auto rounded-t-[20px] border-t border-line bg-surface px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 shadow-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
@@ -267,6 +278,21 @@ export const MobileAppShell: React.FC = () => {
             </div>
 
             <div className="mt-3 grid gap-2">
+              <Link
+                href={`/teams/${favoriteTeamCode}#team-history`}
+                onClick={() => setMoreOpen(false)}
+                className="flex items-center justify-between rounded-control border border-accent/35 bg-accent-soft/45 px-3.5 py-2.5 active:bg-accent-soft"
+              >
+                <div>
+                  <p className="text-[13.5px] font-bold text-fg">
+                    구단별 19년 역사 · 프랜차이즈 베스트 10
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-fg2">
+                    {TEAM_ASSETS[favoriteTeamCode].shortName} 등 10개 구단 순위·승률 타임라인 &amp; 역대 포지션별 최강자
+                  </p>
+                </div>
+                <span className="text-accent">›</span>
+              </Link>
               {MORE_LINKS.map((item) => (
                 <Link
                   key={item.href}

@@ -1,4 +1,5 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import {
   ADVANCED_FROM,
   CAREER_FROM,
@@ -8,7 +9,7 @@ import {
   PlayerPercentileMetric,
   PlayerSeasonPercentileReport,
 } from '@/types/player-career';
-import { findTeam } from '@/lib/team-assets';
+import { findTeam, naverCodeOf } from '@/lib/team-assets';
 import { fetchLeagueContext, LeagueYear } from '@/lib/league-context';
 import { resolveHitterPosition } from '@/lib/player-positions';
 import { getPitcherScoutingReport } from '@/lib/pitcher-repertoire';
@@ -49,7 +50,86 @@ export function outsToInnings(outs: number): string {
   return rest === 0 ? String(whole) : `${whole} ${rest}/3`;
 }
 
+function seasonRowsFromSnapshot(year: number, type: 'HITTER' | 'PITCHER'): Raw[] | null {
+  if (year > SNAPSHOT_MAX_YEAR) return null;
+  const snap = getSeasonSnapshot(year);
+  if (!snap) return [];
+
+  if (type === 'HITTER') {
+    return snap.hitters.map((h) => {
+      const asset = findTeam(h.team);
+      const teamCode = asset ? (naverCodeOf(asset.code) ?? asset.code) : h.team;
+      return {
+        year,
+        playerId: h.playerId,
+        playerName: h.name,
+        teamId: teamCode,
+        teamName: asset?.name ?? h.team,
+        teamShortName: asset?.shortName ?? h.team,
+        profile: JSON.stringify({
+          name: h.name,
+          teamCode,
+          teamName: asset?.name ?? h.team,
+          position: h.position ?? '',
+        }),
+        hitterGameCount: h.games,
+        hitterAb: 0,
+        hitterHit: h.hits,
+        hitterH2: 0,
+        hitterH3: 0,
+        hitterHr: h.homeRuns,
+        hitterRbi: h.rbi,
+        hitterRun: 0,
+        hitterSb: h.steals,
+        hitterBb: 0,
+        hitterKk: 0,
+        hitterHra: h.avg,
+        hitterObp: h.obp,
+        hitterSlg: h.slg,
+        hitterOps: h.ops,
+        hitterWrcPlus: h.wrcPlus ?? 0,
+        hitterWar: h.war,
+      };
+    });
+  }
+
+  return snap.pitchers.map((p) => {
+    const asset = findTeam(p.team);
+    const teamCode = asset ? (naverCodeOf(asset.code) ?? asset.code) : p.team;
+    return {
+      year,
+      playerId: p.playerId,
+      playerName: p.name,
+      teamId: teamCode,
+      teamName: asset?.name ?? p.team,
+      teamShortName: asset?.shortName ?? p.team,
+      profile: JSON.stringify({
+        name: p.name,
+        teamCode,
+        teamName: asset?.name ?? p.team,
+        position: '투수',
+      }),
+      pitcherGameCount: p.games,
+      pitcherWin: p.wins,
+      pitcherLose: p.losses,
+      pitcherSave: p.saves,
+      pitcherHold: p.holds,
+      pitcherInning: p.innings,
+      pitcherKk: p.strikeouts,
+      pitcherBb: 0,
+      pitcherEr: 0,
+      pitcherEra: p.era,
+      pitcherWhip: p.whip,
+      pitcherWar: p.war,
+    };
+  });
+}
+
 async function fetchSeason(year: number, type: 'HITTER' | 'PITCHER', isCurrent: boolean) {
+  // 2008~2026 확정 시즌은 내장 공식 스냅샷에서 즉시 반환 (Vercel 클라우드 IP 타임아웃 제거)
+  if (year <= SNAPSHOT_MAX_YEAR) {
+    return seasonRowsFromSnapshot(year, type) ?? [];
+  }
   const url = `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/players?playerType=${type}&pageSize=500`;
   const json = await fetchNaverJson(url, {
     revalidate: isCurrent ? REVALIDATE.season : REVALIDATE.archived,
@@ -139,10 +219,24 @@ export function battingTotal(rows: CareerBattingSeason[]): CareerBattingSeason |
   const doubles = s('doubles');
   const triples = s('triples');
   const hr = s('homeRuns');
-  // 희생타·몸에 맞는 공이 없어 출루율은 (안타+볼넷)/(타수+볼넷) 으로 근사한다.
-  const obp = ab + walks > 0 ? (hits + walks) / (ab + walks) : 0;
-  const singles = hits - doubles - triples - hr;
-  const slg = ab > 0 ? (singles + doubles * 2 + triples * 3 + hr * 4) / ab : 0;
+
+  // 타수가 있는 경우 누적값으로 직접 계산, 스냅샷처럼 타수 미수집 행은 시즌 가중 평균으로 계산한다.
+  let avg: number;
+  let obp: number;
+  let slg: number;
+  if (ab > 0) {
+    avg = hits / ab;
+    obp = ab + walks > 0 ? (hits + walks) / (ab + walks) : 0;
+    const singles = hits - doubles - triples - hr;
+    slg = (singles + doubles * 2 + triples * 3 + hr * 4) / ab;
+  } else {
+    const weightOf = (r: CareerBattingSeason) =>
+      r.avg > 0 && r.hits > 0 ? r.hits / r.avg : Math.max(r.games, 1);
+    const totalW = rows.reduce((a, r) => a + weightOf(r), 0);
+    avg = totalW > 0 ? rows.reduce((a, r) => a + r.avg * weightOf(r), 0) / totalW : 0;
+    obp = totalW > 0 ? rows.reduce((a, r) => a + r.obp * weightOf(r), 0) / totalW : 0;
+    slg = totalW > 0 ? rows.reduce((a, r) => a + r.slg * weightOf(r), 0) / totalW : 0;
+  }
   const warSum = rows.filter((r) => r.war !== null).reduce((a, r) => a + (r.war ?? 0), 0);
 
   return {
@@ -160,7 +254,7 @@ export function battingTotal(rows: CareerBattingSeason[]): CareerBattingSeason |
     steals: s('steals'),
     walks,
     strikeouts: s('strikeouts'),
-    avg: ab > 0 ? hits / ab : 0,
+    avg,
     obp,
     slg,
     ops: obp + slg,
@@ -184,6 +278,15 @@ export function pitchingTotal(rows: CareerPitchingSeason[]): CareerPitchingSeaso
     outs > 0 ? rows.reduce((a, r) => a + r.whip * r.outs, 0) / outs : 0;
   const warSum = rows.filter((r) => r.war !== null).reduce((a, r) => a + (r.war ?? 0), 0);
 
+  const era =
+    er > 0 || !rows.some((r) => r.era > 0)
+      ? innings > 0
+        ? (er * 9) / innings
+        : 0
+      : outs > 0
+        ? rows.reduce((a, r) => a + r.era * r.outs, 0) / outs
+        : 0;
+
   return {
     year: 0,
     teamName: '',
@@ -198,7 +301,7 @@ export function pitchingTotal(rows: CareerPitchingSeason[]): CareerPitchingSeaso
     strikeouts: s('strikeouts'),
     walks,
     earnedRuns: er,
-    era: innings > 0 ? (er * 9) / innings : 0,
+    era,
     whip: whipWeighted,
     war: rows.some((r) => r.war !== null) ? warSum : null,
     eraPlus: null,
@@ -219,7 +322,7 @@ export function pitchingTotal(rows: CareerPitchingSeason[]): CareerPitchingSeaso
  * 100 이 리그 평균이고 높을수록 좋다. 리그 기준선이 없는 시즌은 null 로 둔다.
  */
 export function eraPlus(
-  rows: Array<{ year: number; outs: number; earnedRuns: number }>,
+  rows: Array<{ year: number; outs: number; earnedRuns: number; era?: number }>,
   league: Map<number, LeagueYear>,
 ): number | null {
   let expected = 0;
@@ -228,7 +331,7 @@ export function eraPlus(
     const lg = league.get(r.year);
     if (!lg || lg.era <= 0) continue;
     expected += (lg.era * (r.outs / 3)) / 9;
-    actual += r.earnedRuns;
+    actual += r.earnedRuns > 0 ? r.earnedRuns : ((r.era ?? 0) * (r.outs / 3)) / 9;
   }
   if (expected <= 0 || actual <= 0) return null;
   return (expected / actual) * 100;
@@ -237,19 +340,26 @@ export function eraPlus(
 export function opsPlus(
   obp: number,
   slg: number,
-  rows: Array<{ year: number; atBats: number }>,
+  rows: Array<{ year: number; atBats: number; games?: number; hits?: number; avg?: number }>,
   league: Map<number, LeagueYear>,
 ): number | null {
-  // 리그 기준선은 그 선수가 뛴 시즌들을 타수로 가중 평균한다.
+  // 리그 기준선은 그 선수가 뛴 시즌들을 타수(미수집 시 안타/타율 또는 경기수)로 가중 평균한다.
   let ab = 0;
   let lgObp = 0;
   let lgSlg = 0;
   for (const r of rows) {
     const lg = league.get(r.year);
     if (!lg || lg.obp <= 0 || lg.slg <= 0) continue;
-    ab += r.atBats;
-    lgObp += lg.obp * r.atBats;
-    lgSlg += lg.slg * r.atBats;
+    const w =
+      r.atBats > 0
+        ? r.atBats
+        : r.avg && r.avg > 0 && r.hits
+          ? r.hits / r.avg
+          : (r.games ?? 0);
+    if (w <= 0) continue;
+    ab += w;
+    lgObp += lg.obp * w;
+    lgSlg += lg.slg * w;
   }
   if (ab <= 0) return null;
   const baseObp = lgObp / ab;
@@ -297,11 +407,22 @@ export function buildSeasonPercentileReport(
   if (!me) return null;
 
   if (playerType === 'HITTER') {
-    // 최소 50타석 이상 소화한 타자 풀(또는 내가 50타석 미만이면 20경기 이상 풀)과 비교
-    const minAb = num(me.hitterAb) >= 50 ? 50 : 15;
-    const pool = seasonPool.filter(
-      (r) => num(r.hitterAb) >= minAb || String(r.playerId) === playerId,
-    );
+    const hasAb = seasonPool.some((r) => num(r.hitterAb) > 0);
+    let pool: Raw[];
+    let qualificationNote: string;
+    if (hasAb) {
+      const minAb = num(me.hitterAb) >= 50 ? 50 : 15;
+      pool = seasonPool.filter(
+        (r) => num(r.hitterAb) >= minAb || String(r.playerId) === playerId,
+      );
+      qualificationNote = `${year} 시즌 ${minAb}타석 이상 타자 ${pool.length}명 대비 백분위`;
+    } else {
+      const minGames = num(me.hitterGameCount) >= 30 ? 30 : 10;
+      pool = seasonPool.filter(
+        (r) => num(r.hitterGameCount) >= minGames || String(r.playerId) === playerId,
+      );
+      qualificationNote = `${year} 시즌 ${minGames}경기 이상 타자 ${pool.length}명 대비 백분위`;
+    }
     if (pool.length < 5) return null;
 
     const defs: Array<{
@@ -373,7 +494,7 @@ export function buildSeasonPercentileReport(
     return {
       year,
       playerType: 'HITTER',
-      qualificationNote: `${year} 시즌 ${minAb}타석 이상 타자 ${pool.length}명 대비 백분위`,
+      qualificationNote,
       metrics,
     };
   }

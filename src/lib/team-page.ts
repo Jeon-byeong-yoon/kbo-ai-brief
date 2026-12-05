@@ -1,5 +1,6 @@
 import { fetchNaverJson, REVALIDATE } from '@/lib/naver';
 import { resolveHitterPosition } from '@/lib/player-positions';
+import { getSeasonSnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import {
   TeamGameLine,
   TeamMonthRecord,
@@ -102,7 +103,87 @@ async function fetchUpcoming(
   return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10);
 }
 
+/**
+ * 2008~2026 종료 시즌은 내장 공식 스냅샷(seasons-2008-2026.json)으로 즉시 구성한다.
+ * 외부 네이버 일정/통계 API 지연·해외 클라우드 IP 차단 없이 10개 구단 모두 30ms 내 응답한다.
+ */
+function buildTeamPageFromSnapshot(code: TeamCode, year: number): TeamPage | null {
+  const snap = getSeasonSnapshot(year);
+  if (!snap) return null;
+
+  const teamInfo = findTeam(code);
+  const me = snap.teams.find(
+    (t) => t.teamCode === code || findTeam(t.teamCode)?.code === code || findTeam(t.shortName)?.code === code,
+  );
+  if (!me) return null;
+
+  const matchesTeam = (teamLabel: string) => {
+    const resolved = findTeam(teamLabel);
+    if (resolved) return resolved.code === code;
+    return teamLabel === me.shortName || teamLabel === me.teamName || teamLabel === teamInfo?.shortName;
+  };
+
+  const hitters: TeamRosterEntry[] = snap.hitters
+    .filter((h) => matchesTeam(h.team))
+    .map((h) => ({
+      playerId: h.playerId,
+      name: h.name,
+      backNumber: '',
+      position: resolveHitterPosition(h.name, h.position),
+      primary: h.avg.toFixed(3).replace(/^0/, ''),
+      primaryLabel: '타율',
+      games: h.games,
+      war: year >= 2017 ? h.war : null,
+    }))
+    .sort((a, b) => (b.war ?? 0) - (a.war ?? 0) || b.games - a.games)
+    .slice(0, 15);
+
+  const pitchers: TeamRosterEntry[] = snap.pitchers
+    .filter((p) => matchesTeam(p.team))
+    .map((p) => ({
+      playerId: p.playerId,
+      name: p.name,
+      backNumber: '',
+      position: '투수',
+      primary: p.era.toFixed(2),
+      primaryLabel: 'ERA',
+      games: p.games,
+      war: year >= 2017 ? p.war : null,
+    }))
+    .sort((a, b) => (b.war ?? 0) - (a.war ?? 0) || b.games - a.games)
+    .slice(0, 15);
+
+  return {
+    year,
+    teamCode: code,
+    teamName: me.teamName,
+    shortName: me.shortName,
+    rank: me.rank,
+    wins: me.wins,
+    losses: me.losses,
+    draws: me.draws,
+    winRate: me.winRate,
+    gameBehind: me.gameBehind,
+    battingAvg: me.avg,
+    era: me.era,
+    runs: me.runs,
+    runsAllowed: null,
+    monthly: [],
+    recent: [],
+    upcoming: [],
+    vs: [],
+    hitters,
+    pitchers,
+  };
+}
+
 export async function fetchTeamPage(code: TeamCode, year: number): Promise<TeamPage | null> {
+  // 2008~2026 확정 시즌은 공식 스냅샷으로 즉시 응답 (Vercel/로컬 모두 타임아웃 없음)
+  if (year <= SNAPSHOT_MAX_YEAR) {
+    const fromSnap = buildTeamPageFromSnapshot(code, year);
+    if (fromSnap) return fromSnap;
+  }
+
   const team = naverCodeOf(code);
   if (!team) return null;
 
@@ -113,8 +194,8 @@ export async function fetchTeamPage(code: TeamCode, year: number): Promise<TeamP
     fetchJson(
       `https://api-gw.sports.naver.com/statistics/categories/kbo/seasons/${year}/teams`,
       revalidate,
-    ),
-    fetchRegularSeasonGames(year),
+    ).catch(() => null),
+    fetchRegularSeasonGames(year).catch(() => null),
     fetchRoster(year, team, 'HITTER', revalidate),
     fetchRoster(year, team, 'PITCHER', revalidate),
     isCurrent ? fetchUpcoming(year, team, revalidate) : Promise.resolve([]),
@@ -122,7 +203,7 @@ export async function fetchTeamPage(code: TeamCode, year: number): Promise<TeamP
 
   const teams: Raw[] = standingsJson?.result?.seasonTeamStats ?? [];
   const me = teams.find((t) => str(t.teamId) === team);
-  if (!me) return null;
+  if (!me) return buildTeamPageFromSnapshot(code, year);
 
   // 정규시즌 순위는 네이버의 wra 로 매긴다. ranking 은 포스트시즌까지 반영한 최종 순위다.
   const rank =

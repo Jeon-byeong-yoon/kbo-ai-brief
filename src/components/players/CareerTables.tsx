@@ -35,27 +35,31 @@ export const BattingCareer: React.FC<{
   total: CareerBattingSeason | null;
 }> = ({ rows, total }) => {
   if (rows.length === 0) return null;
-  const cells = (r: CareerBattingSeason, cls: string) => (
-    <>
-      <td className={cls}>{r.games}</td>
-      <td className={cls}>{r.atBats}</td>
-      <td className={cls}>{r.hits}</td>
-      <td className={cls}>{r.doubles}</td>
-      <td className={cls}>{r.triples}</td>
-      <td className={cls}>{r.homeRuns}</td>
-      <td className={cls}>{r.rbi}</td>
-      <td className={cls}>{r.runs}</td>
-      <td className={cls}>{r.steals}</td>
-      <td className={cls}>{r.walks}</td>
-      <td className={cls}>{r.strikeouts}</td>
-      <td className={cls}>{rate(r.avg)}</td>
-      <td className={cls}>{rate(r.obp)}</td>
-      <td className={cls}>{rate(r.slg)}</td>
-      <td className={cls}>{rate(r.ops)}</td>
-      <td className={cls}>{r.wrcPlus === null ? '—' : r.wrcPlus.toFixed(1)}</td>
-      <td className={cls}>{opt(r.war)}</td>
-    </>
-  );
+  const cells = (r: CareerBattingSeason, cls: string) => {
+    const missingDetail = r.atBats === 0 && r.hits > 0;
+    const dashOr = (n: number) => (missingDetail ? '—' : n);
+    return (
+      <>
+        <td className={cls}>{r.games}</td>
+        <td className={cls}>{dashOr(r.atBats)}</td>
+        <td className={cls}>{r.hits}</td>
+        <td className={cls}>{dashOr(r.doubles)}</td>
+        <td className={cls}>{dashOr(r.triples)}</td>
+        <td className={cls}>{r.homeRuns}</td>
+        <td className={cls}>{r.rbi}</td>
+        <td className={cls}>{dashOr(r.runs)}</td>
+        <td className={cls}>{r.steals}</td>
+        <td className={cls}>{dashOr(r.walks)}</td>
+        <td className={cls}>{dashOr(r.strikeouts)}</td>
+        <td className={cls}>{rate(r.avg)}</td>
+        <td className={cls}>{rate(r.obp)}</td>
+        <td className={cls}>{rate(r.slg)}</td>
+        <td className={cls}>{rate(r.ops)}</td>
+        <td className={cls}>{r.wrcPlus === null ? '—' : r.wrcPlus.toFixed(1)}</td>
+        <td className={cls}>{opt(r.war)}</td>
+      </>
+    );
+  };
 
   return (
     <Shell minWidth={940} title="타자 기록">
@@ -97,22 +101,26 @@ export const PitchingCareer: React.FC<{
   total: CareerPitchingSeason | null;
 }> = ({ rows, total }) => {
   if (rows.length === 0) return null;
-  const cells = (r: CareerPitchingSeason, cls: string) => (
-    <>
-      <td className={cls}>{r.games}</td>
-      <td className={cls}>{r.wins}</td>
-      <td className={cls}>{r.losses}</td>
-      <td className={cls}>{r.saves}</td>
-      <td className={cls}>{r.holds}</td>
-      <td className={cls}>{r.innings}</td>
-      <td className={cls}>{r.strikeouts}</td>
-      <td className={cls}>{r.walks}</td>
-      <td className={cls}>{r.earnedRuns}</td>
-      <td className={cls}>{r.era.toFixed(2)}</td>
-      <td className={cls}>{r.whip.toFixed(2)}</td>
-      <td className={cls}>{opt(r.war)}</td>
-    </>
-  );
+  const cells = (r: CareerPitchingSeason, cls: string) => {
+    const missingDetail = r.walks === 0 && r.earnedRuns === 0 && r.era > 0 && r.outs > 0;
+    const dashOr = (n: number) => (missingDetail ? '—' : n);
+    return (
+      <>
+        <td className={cls}>{r.games}</td>
+        <td className={cls}>{r.wins}</td>
+        <td className={cls}>{r.losses}</td>
+        <td className={cls}>{r.saves}</td>
+        <td className={cls}>{r.holds}</td>
+        <td className={cls}>{r.innings}</td>
+        <td className={cls}>{r.strikeouts}</td>
+        <td className={cls}>{dashOr(r.walks)}</td>
+        <td className={cls}>{dashOr(r.earnedRuns)}</td>
+        <td className={cls}>{r.era.toFixed(2)}</td>
+        <td className={cls}>{r.whip.toFixed(2)}</td>
+        <td className={cls}>{opt(r.war)}</td>
+      </>
+    );
+  };
 
   return (
     <Shell minWidth={780} title="투수 기록">

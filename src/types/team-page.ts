@@ -57,7 +57,7 @@ export interface TeamPage {
   /** 팀 평균자책 */
   era: number;
   runs: number;
-  runsAllowed: number;
+  runsAllowed: number | null;
   monthly: TeamMonthRecord[];
   recent: TeamGameLine[];
   upcoming: TeamGameLine[];

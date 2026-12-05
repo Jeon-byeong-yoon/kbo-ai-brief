@@ -7,6 +7,16 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const requestedDate = searchParams.get('date') || '2026-07-28';
 
+  // KBO 비시즌(12~2월)은 공식 경기가 없으므로 외부 API 대기 없이 즉시 빈 목록 반환
+  const monthMatch = requestedDate.match(/^\d{4}-(\d{2})-\d{2}$/);
+  const monthNum = monthMatch ? Number(monthMatch[1]) : 0;
+  if (monthNum === 12 || monthNum === 1 || monthNum === 2) {
+    return NextResponse.json(
+      { success: true, data: [] },
+      { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
+    );
+  }
+
   try {
     // 네이버 일정 API 의 ?date= 는 무시되고 항상 '오늘' 경기를 돌려준다.
     // 특정 날짜를 받으려면 fromDate/toDate 로 범위를 주고 size 를 명시해야 한다.
@@ -16,6 +26,7 @@ export async function GET(request: NextRequest) {
     const response = await fetch(url, {
       headers: NAVER_HEADERS,
       cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
     });
 
     const json = await response.json();
