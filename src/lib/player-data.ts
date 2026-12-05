@@ -170,7 +170,7 @@ function buildPlayerDataFromSnapshot(year: number): LivePlayerData | null {
         name: player.name,
         team: t.name,
         teamCode: t.code,
-        position: resolveHitterPosition(player.name, player.position),
+        position: resolveHitterPosition(player.name, player.position, year, player.playerId),
         playerType: 'BATTER' as const,
         seasonYear: year,
         stats: [
@@ -274,7 +274,7 @@ export async function fetchLivePlayerData(): Promise<LivePlayerData> {
       name: player.playerName,
       team: fullTeamName(player),
       teamCode: TEAM_CODES[player.teamId] ?? player.teamId,
-      position: resolveHitterPosition(player.playerName, player.profile),
+      position: resolveHitterPosition(player.playerName, player.profile, player.year, player.playerId),
       playerType: 'BATTER' as const,
       seasonYear: player.year,
       stats: [

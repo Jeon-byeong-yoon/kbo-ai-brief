@@ -662,7 +662,7 @@ export async function fetchPlayerCareer(playerId: string): Promise<PlayerCareer 
   const playerName = String(latest?.playerName ?? profile.name ?? '');
   const resolvedPos = isPrimaryPitcher
     ? '투수'
-    : resolveHitterPosition(playerName, latest?.profile);
+    : resolveHitterPosition(playerName, latest?.profile, latestPrimaryYear, playerId);
   const pitcherScouting =
     pitching.length > 0 ? getPitcherScoutingReport(playerId, playerName) : null;
 

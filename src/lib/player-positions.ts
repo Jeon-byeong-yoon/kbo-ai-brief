@@ -101,7 +101,7 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   로하스: '외야수',
   피렐라: '외야수',
   푸이그: '외야수',
-  추신수: '외야수',
+  추신수: '지명타자',
   터커: '외야수',
   샌즈: '외야수',
   호잉: '외야수',
@@ -138,6 +138,12 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   임재철: '외야수',
   정진호: '외야수',
   조용호: '외야수',
+  박준태: '외야수',
+  초이스: '외야수',
+  이창진: '외야수',
+  이용규: '외야수',
+  알테어: '외야수',
+  터크먼: '외야수',
 
   // ── 1루수 (1B · 2026 KBO 공식 수비 기록상 1루 주전인 김현수, 김태연, 카스트로, 강승호, 오태곤, 오윤석, 최주환 포함) ──
   오스틴: '1루수',
@@ -159,7 +165,7 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   오태곤: '1루수',
   최주환: '1루수',
   양석환: '1루수',
-  노진혁: '1루수',
+  노진혁: '유격수',
   신재인: '1루수',
   브룩스: '1루수',
   윤도현: '1루수',
@@ -185,6 +191,7 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   댄블랙: '1루수',
   정훈: '1루수',
   황대인: '1루수',
+  강진성: '1루수',
 
   // ── 2루수 (2B) ──
   박민우: '2루수',
@@ -212,6 +219,7 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   조성환: '2루수',
   번즈: '2루수',
   김태진: '2루수',
+  김성현: '2루수',
 
   // ── 3루수 (3B) ──
   김도영: '3루수',
@@ -326,13 +334,166 @@ const POSITION_BY_NAME: Record<string, DetailedPosition> = {
   정범모: '포수',
 };
 
+interface HistoricalPositionRule {
+  fromYear?: number;
+  toYear?: number;
+  position: DetailedPosition;
+}
+
 /**
- * 선수의 이름과 네이버 profile 문자열을 받아 정확한 세부 포지션('1루수' | '2루수' | '3루수' | '유격수' | '외야수' | '포수' | '지명타자')을 반환한다.
+ * 동명이인 구분용 playerId 기준 포지션 사전 (KBO 공식 등록 포지션 기준)
+ */
+const POSITION_BY_PLAYER_ID: Record<string, DetailedPosition> = {
+  '76812': '포수', // 이재원 (SK/SSG/한화 2006~2025 포수)
+  '68106': '외야수', // 이재원 (LG/KT 외야수)
+  '75566': '3루수', // 이원석 (롯데/두산/삼성/키움 내야수·3루수)
+  '77248': '2루수', // 오재원 (두산 2007~2022 주전 2루수)
+};
+
+/**
+ * 연도별 포지션 전향 이력 (당시 시즌 실제 주전 출전 포지션 및 KBO 골든글러브 기준).
+ * year가 주어지면 해당 시즌에 실제 뛰었던 포지션을 반환하고, 생략되면 최신(2026) 포지션을 반환한다.
+ */
+const POSITION_HISTORY_BY_NAME: Record<string, HistoricalPositionRule[]> = {
+  // 김현수: 2008~2025 두산·LG 주전 좌익수(외야수) → 2026 KT 1루수
+  김현수: [
+    { toYear: 2025, position: '외야수' },
+    { fromYear: 2026, position: '1루수' },
+  ],
+  // 채은성: ~2021 LG 주전 우익수(외야수) → 2022~ LG/한화 주전 1루수
+  채은성: [
+    { toYear: 2021, position: '외야수' },
+    { fromYear: 2022, position: '1루수' },
+  ],
+  // 김재환: ~2022 두산 주전 좌익수(2018 MVP 외야수) → 2023~ 지명타자
+  김재환: [
+    { toYear: 2022, position: '외야수' },
+    { fromYear: 2023, position: '지명타자' },
+  ],
+  // 최주환: 2018 두산 주전 지명타자(86G DH) → 2019~2023 두산·SSG 2루수 → 2024~ 키움 1루수
+  최주환: [
+    { fromYear: 2018, toYear: 2018, position: '지명타자' },
+    { fromYear: 2019, toYear: 2023, position: '2루수' },
+    { fromYear: 2024, position: '1루수' },
+  ],
+  // 강승호: ~2024 두산 주전 2루수 → 2025~ 1루수
+  강승호: [
+    { toYear: 2024, position: '2루수' },
+    { fromYear: 2025, position: '1루수' },
+  ],
+  // 오재원: ~2022 두산 주전 2루수 / 2026~ 한화 신인 외야수
+  오재원: [
+    { toYear: 2022, position: '2루수' },
+    { fromYear: 2023, position: '외야수' },
+  ],
+  // 강백호: 2018~2019 외야수 → 2020~2022 1루수(골든글러브 2연패) → 2023~ 지명타자
+  강백호: [
+    { toYear: 2019, position: '외야수' },
+    { fromYear: 2020, toYear: 2022, position: '1루수' },
+    { fromYear: 2023, position: '지명타자' },
+  ],
+  // 유한준: ~2018 외야수 → 2019~2021 KT 주전 지명타자
+  유한준: [
+    { toYear: 2018, position: '외야수' },
+    { fromYear: 2019, position: '지명타자' },
+  ],
+  // 추신수: 2021~2024 SSG 주전 지명타자 (2021년 DH 81G / 2022년 우승 DH)
+  추신수: [
+    { fromYear: 2021, position: '지명타자' },
+  ],
+  // 손아섭: ~2022 롯데·NC 주전 외야수 → 2023~ 지명타자(2023 타격왕·DH GG)
+  손아섭: [
+    { toYear: 2022, position: '외야수' },
+    { fromYear: 2023, position: '지명타자' },
+  ],
+  // 김선빈: ~2019 KIA 주전 유격수(2017 타격왕·유격수 GG) → 2020~ 2루수
+  김선빈: [
+    { toYear: 2019, position: '유격수' },
+    { fromYear: 2020, position: '2루수' },
+  ],
+  // 최형우: ~2019 삼성·KIA 주전 좌익수 → 2020~ KIA·삼성 지명타자(2020 DH GG)
+  최형우: [
+    { toYear: 2019, position: '외야수' },
+    { fromYear: 2020, position: '지명타자' },
+  ],
+  // 이대호: ~2017 1루수(2017 1루수 GG) → 2018~2022 지명타자(2018·2022 DH GG)
+  이대호: [
+    { toYear: 2017, position: '1루수' },
+    { fromYear: 2018, position: '지명타자' },
+  ],
+  // 김상수: ~2018 삼성 주전 유격수 → 2019~ 삼성·KT 2루수
+  김상수: [
+    { toYear: 2018, position: '유격수' },
+    { fromYear: 2019, position: '2루수' },
+  ],
+  // 김지찬: ~2023 삼성 주전 2루수 → 2024~ 외야수(중견수)
+  김지찬: [
+    { toYear: 2023, position: '2루수' },
+    { fromYear: 2024, position: '외야수' },
+  ],
+  // 김혜성: 2021 유격수(2021 유격수 GG) → 2022~ 2루수(2루수 GG 3연패)
+  김혜성: [
+    { fromYear: 2021, toYear: 2021, position: '유격수' },
+    { fromYear: 2022, position: '2루수' },
+  ],
+  // 문현빈: 2023~2024 2루수 → 2025~ 외야수
+  문현빈: [
+    { toYear: 2024, position: '2루수' },
+    { fromYear: 2025, position: '외야수' },
+  ],
+  // 이승엽: 2017 은퇴 시즌 주전 지명타자
+  이승엽: [
+    { fromYear: 2017, position: '지명타자' },
+    { toYear: 2016, position: '1루수' },
+  ],
+  // 김태균: 2017~2018 지명타자 → 2019 1루수
+  김태균: [
+    { fromYear: 2017, toYear: 2018, position: '지명타자' },
+    { fromYear: 2019, position: '1루수' },
+  ],
+  // 박용택: ~2016 외야수 → 2017~2020 지명타자
+  박용택: [
+    { toYear: 2016, position: '외야수' },
+    { fromYear: 2017, position: '지명타자' },
+  ],
+  // 이성열: 2017 외야수 → 2018~2019 1루수
+  이성열: [
+    { toYear: 2017, position: '외야수' },
+    { fromYear: 2018, toYear: 2019, position: '1루수' },
+  ],
+  // 이호준: ~2017 NC 지명타자 / 2025~ 롯데 유격수(동명이인)
+  이호준: [
+    { toYear: 2020, position: '지명타자' },
+    { fromYear: 2024, position: '유격수' },
+  ],
+};
+
+/**
+ * 선수의 이름·프로필·연도·playerId를 받아 해당 시즌의 정확한 세부 포지션을 반환한다.
+ * year가 주어지면 연도별 포지션 전향 이력을 우선 반영한다.
  */
 export function resolveHitterPosition(
   playerName: string,
   rawProfile?: unknown,
+  year?: number,
+  playerId?: string,
 ): DetailedPosition {
+  if (playerId && POSITION_BY_PLAYER_ID[playerId]) {
+    return POSITION_BY_PLAYER_ID[playerId];
+  }
+
+  if (typeof year === 'number' && Number.isFinite(year)) {
+    const history = POSITION_HISTORY_BY_NAME[playerName];
+    if (history) {
+      const matched = history.find(
+        (rule) =>
+          (rule.fromYear === undefined || year >= rule.fromYear) &&
+          (rule.toYear === undefined || year <= rule.toYear),
+      );
+      if (matched) return matched.position;
+    }
+  }
+
   const mapped = POSITION_BY_NAME[playerName];
   if (mapped) return mapped;
 
