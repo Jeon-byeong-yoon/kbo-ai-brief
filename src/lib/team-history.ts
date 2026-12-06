@@ -3,6 +3,7 @@ import { resolveHitterPosition } from '@/lib/player-positions';
 import { getTeamHistorySnapshot, SNAPSHOT_MAX_YEAR } from '@/lib/snapshots';
 import { findTeam, naverCodeOf, TEAM_ASSETS, TeamCode } from '@/lib/team-assets';
 import { POSTSEASON_BY_YEAR } from '@/lib/postseason-2026';
+import { buildTeamWarReport, type TeamWarReport } from '@/lib/team-war';
 import { FIRST_SEASON } from '@/types/season';
 import { ADVANCED_FROM } from '@/types/player-career';
 
@@ -70,6 +71,7 @@ export interface TeamFranchiseHistory {
   };
   bestTen: FranchiseBestSlot[];
   totalBestTenWar: number;
+  warReport?: TeamWarReport;
   generatedAt: string;
 }
 
@@ -248,7 +250,12 @@ export async function fetchTeamFranchiseHistory(
   const latestYear = new Date().getFullYear();
   if (latestYear <= SNAPSHOT_MAX_YEAR) {
     const snap = getTeamHistorySnapshot(teamCode);
-    if (snap) return snap;
+    if (snap) {
+      return {
+        ...snap,
+        warReport: buildTeamWarReport(teamCode),
+      };
+    }
   }
 
   const cached = historyByTeamCache.get(teamCode);
@@ -366,6 +373,7 @@ export async function fetchTeamFranchiseHistory(
     },
     bestTen,
     totalBestTenWar,
+    warReport: buildTeamWarReport(teamCode),
     generatedAt: new Date().toISOString(),
   };
 
