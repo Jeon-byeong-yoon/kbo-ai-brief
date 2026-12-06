@@ -9,6 +9,7 @@ import {
 } from '@/lib/team-history';
 import { TEAM_ASSETS, TeamCode } from '@/lib/team-assets';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { TeamWarSection } from '@/components/teams/TeamWarSection';
 
 const FIELD_COORDS: Record<FranchiseSlotId, { left: string; top: string }> = {
   OF2: { left: '50%', top: '14%' },
@@ -575,6 +576,15 @@ export const TeamHistorySection: React.FC<{
             </div>
           </div>
         </section>
+      )}
+
+      {/* 3. 구단별 연도별 팀 WAR(타자·투수 합산) & 역대 KBO 팀 시즌 WAR 종합 순위 */}
+      {data.warReport && (
+        <TeamWarSection
+          report={data.warReport}
+          activeYear={activeYear}
+          onSelectYear={onSelectYear}
+        />
       )}
     </div>
   );
