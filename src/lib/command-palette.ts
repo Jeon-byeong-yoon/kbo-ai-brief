@@ -1,4 +1,5 @@
 import { FA_2027, FA_2028_CANDIDATES } from '@/lib/fa-market';
+import { GOLDEN_GLOVE_RESULTS } from '@/lib/golden-glove-results';
 import { POSTSEASON_BY_YEAR, POSTSEASON_YEARS } from '@/lib/postseason-2026';
 import { TEAM_ASSETS, TEAM_CODES, TeamCode } from '@/lib/team-assets';
 import { FIRST_SEASON } from '@/types/season';
@@ -33,7 +34,7 @@ const STATIC_ACTIONS: GlobalCommandItem[] = [
     category: 'ACTION',
     categoryLabel: '주요 기능',
     title: '2026 골든글러브 · MVP 레이스 포메이션',
-    subtitle: '8개 부문 베스트 10 야구장 다이아몬드 포메이션 및 MVP Top 5',
+    subtitle: '8개 부문 공식 수상자 10명과 득표 결과 및 MVP Top 5',
     href: '/records?year=2026&tab=GOLDEN_GLOVE',
     badgeText: '골든글러브',
     keywords: ['골든글러브', 'mvp', '포메이션', '베스트10', '수상', '2026'],
@@ -171,7 +172,9 @@ export function buildStaticCommandCatalog(latestYear = 2026): GlobalCommandItem[
       category: 'SEASON',
       categoryLabel: '시즌 아카이브',
       title: `${y} 시즌 골든글러브 베스트 10 & MVP 레이스`,
-      subtitle: `${y} 시즌 포지션별 골든글러브 수상 유력 라인업 및 MVP Top 5`,
+      subtitle: GOLDEN_GLOVE_RESULTS[y]
+        ? `${y} 시즌 골든글러브 공식 수상 명단 및 MVP Top 5`
+        : `${y} 시즌 포지션별 골든글러브 수상 유력 라인업 및 MVP Top 5`,
       href: `/records?year=${y}&tab=GOLDEN_GLOVE`,
       badgeText: `${y} 골든글러브`,
       teamCode: ps?.champion,
