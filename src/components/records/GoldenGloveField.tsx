@@ -10,6 +10,7 @@ import {
   GoldenGloveSlotId,
 } from '@/lib/golden-glove';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { GOLDEN_GLOVE_RESULTS, GOLDEN_GLOVE_SOURCE, GOLDEN_GLOVE_VOTE_SOURCE } from '@/lib/golden-glove-results';
 
 /**
  * 야구장 다이아몬드 위 10개 골든글러브 슬롯의 실제 수비 위치 좌표 (백분율 %).
@@ -45,12 +46,23 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
   const race = useMemo(() => computeGoldenGloveRace(records), [records]);
   const [selectedSlotId, setSelectedSlotId] = useState<GoldenGloveSlotId>('3B');
 
-  const activeSlot: GoldenGloveSlot | undefined =
-    race.slots.find((s) => s.slotId === selectedSlotId) ?? race.slots[0];
-  const activeCategory = activeSlot ? race.categories[activeSlot.category] : null;
+  const official = GOLDEN_GLOVE_RESULTS[records.year];
+  const slots = official
+    ? official.winners.map((winner) => ({
+        slotId: winner.slotId,
+        category: winner.category,
+        shortLabel: winner.shortLabel,
+        winner: { ...winner, headlineStat: `${winner.votes}표` },
+      }))
+    : race.slots;
+  const selectedSlot = slots.find((slot) => slot.slotId === selectedSlotId) ?? slots[0];
+  const activeSlot: GoldenGloveSlot | undefined = official
+    ? undefined
+    : race.slots.find((slot) => slot.slotId === selectedSlot?.slotId);
+  const activeCategory = selectedSlot ? race.categories[selectedSlot.category] : null;
   const topMvpScore = race.mvpRace[0]?.score || 1;
 
-  if (race.slots.length === 0) {
+  if (slots.length === 0) {
     return (
       <p className="py-16 text-center text-[13px] text-fg2">
         이 시즌의 골든글러브 후보 데이터를 산출할 수 없습니다.
@@ -143,14 +155,16 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div>
               <span className="text-xs font-semibold text-accent">
-                KBO 골든글러브 8개 부문 · 베스트 10 포메이션
+                {official ? 'KBO 골든글러브 공식 결과' : 'KBO 골든글러브 8개 부문 · 베스트 10 포메이션'}
               </span>
               <h3 className="text-[15.5px] font-bold tracking-[-0.025em] text-fg">
-                투수·포수·1루·2루·3루·유격수·외야(3)·지명타자 최고 {race.hasWar ? 'WAR' : '성적'} 라인업
+                {official
+                  ? `${records.year} 골든글러브 수상자 ${slots.length}명`
+                  : `투수·포수·1루·2루·3루·유격수·외야(3)·지명타자 최고 ${race.hasWar ? 'WAR' : '성적'} 라인업`}
               </h3>
             </div>
             <span className="text-[11px] text-fg3">
-              포지션을 클릭하면 우측에서 부문별 경합 후보를 비교합니다
+              {official ? `${official.announcedOn} 발표` : '포지션을 클릭하면 우측에서 부문별 경합 후보를 비교합니다'}
             </span>
           </div>
 
@@ -237,9 +251,9 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
             </svg>
 
             {/* 10개 골든글러브 포지션 노드 */}
-            {race.slots.map((slot) => {
+            {slots.map((slot) => {
               const coords = FIELD_COORDS[slot.slotId];
-              const isSelected = activeSlot?.slotId === slot.slotId;
+              const isSelected = selectedSlot?.slotId === slot.slotId;
               return (
                 <button
                   key={slot.slotId}
@@ -277,32 +291,40 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
           </div>
 
           <p className="mt-2.5 text-2xs leading-relaxed text-fg3">
-            KBO 골든글러브 실제 시상 부문(투수 1 · 포수 1 · 1루수 1 · 2루수 1 · 3루수 1 · 유격수 1 · 외야수 3 · 지명타자 1)에 맞춰 각 선수의 실제 주 수비 포지션별로 선발했습니다.
+            {official ? (
+              <>
+                <a href={GOLDEN_GLOVE_SOURCE} className="underline">KBO 공식 수상 명단</a>
+                {' · '}
+                <a href={GOLDEN_GLOVE_VOTE_SOURCE} className="underline">득표 결과</a>
+              </>
+            ) : 'KBO 골든글러브 8개 시상 부문에 맞춰 시즌 성적으로 유력 후보를 선정했습니다.'}
           </p>
         </div>
 
         {/* 우측 5칸: 선택한 포지션 부문의 수상자 & 경합 후보 비교 */}
         <div className="flex flex-col justify-between rounded-control border border-line bg-surface2/35 p-4 lg:col-span-5">
-          {activeSlot && activeCategory ? (
+          {selectedSlot && activeCategory ? (
             <div>
               <div className="flex items-center justify-between gap-2 border-b border-hair pb-3">
                 <div>
-                  <span className="text-xs font-semibold text-accent">부문별 경합 레이스</span>
+                  <span className="text-xs font-semibold text-accent">
+                    {official ? '부문별 공식 수상자' : '부문별 경합 레이스'}
+                  </span>
                   <h3 className="mt-0.5 text-[16px] font-bold tracking-[-0.025em] text-fg">
                     {activeCategory.title}
                   </h3>
                 </div>
                 <span className="rounded-chip bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-                  정원 {activeCategory.quota}명
+                  {official ? `유효표 ${official.totalVotes}표` : `정원 ${activeCategory.quota}명`}
                 </span>
               </div>
 
               {/* 8개 부문 빠른 전환 탭 */}
               <div className="mt-3 flex flex-wrap gap-1">
                 {CATEGORY_ORDER.map((catKey) => {
-                  const firstSlot = race.slots.find((s) => s.category === catKey);
+                  const firstSlot = slots.find((s) => s.category === catKey);
                   if (!firstSlot) return null;
-                  const active = activeSlot.category === catKey;
+                  const active = selectedSlot.category === catKey;
                   const labelMap: Record<GoldenGloveCategoryKey, string> = {
                     PITCHER: '투수',
                     CATCHER: '포수',
@@ -332,7 +354,25 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
 
               {/* 해당 부문 후보 리스트 (수상권 + 차점자 경합) */}
               <div className="mt-3.5 space-y-2.5">
-                {activeSlot.contenders.map((cand, idx) => {
+                {official?.winners.filter((winner) => winner.category === selectedSlot.category).map((winner) => (
+                  <div key={winner.playerId} className="flex items-center justify-between gap-2 rounded-control border border-accent/45 bg-surface p-3 shadow-sm">
+                    <div className="flex items-center gap-2.5">
+                      <TeamBadge team={winner.team} fallbackLabel={winner.team} size={26} radius={7} />
+                      <div>
+                        <Link href={`/players/${winner.playerId}`} className="text-[13.5px] font-bold text-fg hover:text-accent hover:underline">
+                          {winner.name}
+                        </Link>
+                        <p className="text-xs text-fg3">
+                          {winner.team}{winner.seasonTeam && ` · 시즌 소속 ${winner.seasonTeam}`}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="tnum text-sm font-bold text-accent">
+                      {winner.votes}표 · {(winner.votes / official.totalVotes * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                ))}
+                {activeSlot?.contenders.map((cand, idx) => {
                   const isWinner = idx < activeCategory.quota;
                   const leaderScore = activeSlot.contenders[0]?.score || 1;
                   const barPct = Math.max(12, Math.min(100, (cand.score / leaderScore) * 100));
