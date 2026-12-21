@@ -54,8 +54,8 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
       },
       {
-        name: '우승 확률 시뮬레이션',
-        short_name: '우승 확률',
+        name: '2027 순위 예측 · 외인 3+1',
+        short_name: '2027 예측',
         url: '/predictions',
         icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }],
       },
