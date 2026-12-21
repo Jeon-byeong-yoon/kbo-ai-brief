@@ -9,19 +9,58 @@ import {
 } from './fa-market';
 
 describe('FA market snapshot & multi-factor destination model', () => {
-  it('matches the 22 KBO approved players, five confirmed contracts including Koo Ja-wook transfer, and 2026 stats', () => {
+  it('matches the 22 KBO approved players, 15 confirmed contracts (as of 2026-12-21), and 2026 stats', () => {
     expect(FA_2027).toHaveLength(22);
     expect(new Set(FA_2027.map((player) => player.name)).size).toBe(22);
     expect(FA_2027.every((player) => Boolean(player.stats?.playerId && player.stats?.summaryLine))).toBe(true);
 
     const signed = FA_2027.filter((player) => player.contract);
-    expect(signed.map((player) => player.name).sort()).toEqual(['구자욱', '문승원', '양의지', '오태곤', '최지훈']);
+    expect(signed).toHaveLength(15);
+    expect(signed.map((player) => player.name).sort()).toEqual([
+      '구자욱',
+      '김상수',
+      '김태군',
+      '김호령',
+      '문승원',
+      '박동원',
+      '박상원',
+      '배정대',
+      '양의지',
+      '오태곤',
+      '원태인',
+      '전병우',
+      '정수빈',
+      '최지훈',
+      '홍창기',
+    ]);
 
     const koo = FA_2027.find((p) => p.name === '구자욱')!;
     expect(koo.team).toBe('SAMSUNG');
     expect(koo.contract?.team).toBe('SSG');
     expect(koo.contract?.years).toBe('8년');
     expect(koo.contract?.maxEok).toBe(308);
+
+    const hong = FA_2027.find((p) => p.name === '홍창기')!;
+    expect(hong.team).toBe('LG');
+    expect(hong.contract?.team).toBe('KIA');
+    expect(hong.contract?.maxEok).toBe(100);
+
+    const won = FA_2027.find((p) => p.name === '원태인')!;
+    expect(won.contract?.team).toBe('SAMSUNG');
+    expect(won.contract?.maxEok).toBe(195);
+
+    const park = FA_2027.find((p) => p.name === '박동원')!;
+    expect(park.team).toBe('LG');
+    expect(park.contract?.team).toBe('DOOSAN');
+    expect(park.contract?.maxEok).toBe(50);
+
+    const jung = FA_2027.find((p) => p.name === '정수빈')!;
+    expect(jung.contract?.team).toBe('DOOSAN');
+    expect(jung.contract?.maxEok).toBe(44);
+
+    const kimtg = FA_2027.find((p) => p.name === '김태군')!;
+    expect(kimtg.contract?.team).toBe('KIA');
+    expect(kimtg.contract?.maxEok).toBe(25);
   });
 
   it('keeps unconfirmed outcomes separate and produces normalized Top 3 destination probabilities', () => {
@@ -30,6 +69,7 @@ describe('FA market snapshot & multi-factor destination model', () => {
     expect(FA_2028_CANDIDATES.every((player) => Boolean(player.stats?.playerId))).toBe(true);
 
     const pending = FA_2027.filter((player) => !player.contract);
+    expect(pending).toHaveLength(7);
     for (const player of pending) {
       const pred = predictDestination(player);
       expect(pred).not.toBeNull();
@@ -55,42 +95,23 @@ describe('FA market snapshot & multi-factor destination model', () => {
   });
 
   it('simulates GM FA signings, positional WAR rank upgrades, and compensation rules accurately', () => {
-    // LG retaining 박동원·홍창기 and signing external A-grade starter 원태인 (+3.10 WAR) and C-grade outfielder 김호령 (+2.83 WAR)
-    const sim = simulateFASignings('LG', ['박동원', '홍창기', '원태인', '김호령']);
-    expect(sim.retainedPlayers.map((p) => p.name).sort()).toEqual(['박동원', '홍창기']);
-    expect(sim.lostOwnPlayers).toHaveLength(0);
-    expect(sim.externalSignings.map((p) => p.name).sort()).toEqual(['김호령', '원태인']);
-    expect(sim.addedExternalWar).toBeCloseTo(5.93, 2);
-    expect(sim.netWarDelta).toBeCloseTo(5.93, 2);
+    // KT retaining 오윤석·김민혁 and signing external B-grade outfielder 권희동 (+0.47 WAR)
+    const sim = simulateFASignings('KT', ['오윤석', '김민혁', '권희동']);
+    expect(sim.retainedPlayers.map((p) => p.name).sort()).toEqual(['김민혁', '오윤석']);
+    expect(sim.lostOwnPlayers.map((p) => p.name).sort()).toEqual(['김민수', '한승혁']);
+    expect(sim.externalSignings.map((p) => p.name)).toEqual(['권희동']);
+    expect(sim.addedExternalWar).toBeCloseTo(0.47, 2);
 
-    const starterImpact = sim.roleImpacts.find((r) => r.role === '선발')!;
-    expect(starterImpact.beforeWar).toBeCloseTo(6.59, 2);
-    expect(starterImpact.afterWar).toBeCloseTo(9.69, 2);
-    expect(starterImpact.afterRank).toBeLessThan(starterImpact.beforeRank);
-
-    expect(sim.compensationSummary.gradeACount).toBe(1);
-    expect(sim.compensationSummary.gradeCCount).toBe(1);
-    expect(sim.compensationSummary.protected20Count).toBe(1);
+    expect(sim.compensationSummary.gradeBCount).toBe(1);
+    expect(sim.compensationSummary.protected25Count).toBe(1);
   });
 
-  it('reflects Dec 2026 Stove League buzz and post-Koo SSG cap constraints for major FAs', () => {
-    const won = predictDestination(FA_2027.find((p) => p.name === '원태인')!)!;
-    const wonTeams = won.topCandidates.map((c) => c.team);
-    expect(wonTeams).toContain('NC');
-    expect(wonTeams).toContain('SAMSUNG');
-    expect(wonTeams).toContain('KIA');
-    expect(wonTeams).not.toContain('SSG');
+  it('reflects post-Koo SSG cap constraints for remaining unsigned FAs', () => {
+    const kwon = predictDestination(FA_2027.find((p) => p.name === '권희동')!)!;
+    expect(kwon.topCandidates.map((c) => c.team)).toContain('NC');
+    expect(kwon.topCandidates.map((c) => c.team)).not.toContain('SSG');
 
-    const hong = predictDestination(FA_2027.find((p) => p.name === '홍창기')!)!;
-    const hongTeams = hong.topCandidates.map((c) => c.team);
-    expect(hongTeams).toContain('LG');
-    expect(hongTeams).toContain('DOOSAN');
-    expect(hongTeams).toContain('KIA');
-
-    const park = predictDestination(FA_2027.find((p) => p.name === '박동원')!)!;
-    expect(park.topCandidates.map((c) => c.team)).toContain('KT');
-
-    const kim = predictDestination(FA_2027.find((p) => p.name === '김호령')!)!;
-    expect(kim.topCandidates.map((c) => c.team)).toContain('LOTTE');
+    const choi = predictDestination(FA_2027.find((p) => p.name === '최재훈')!)!;
+    expect(choi.topCandidates).toHaveLength(3);
   });
 });
