@@ -20,7 +20,7 @@ const BOTTOM_TABS = [
 ] as const;
 
 const MORE_LINKS = [
-  { href: '/predictions', title: '우승 확률 시뮬레이션', subtitle: '20,000회 몬테카를로 & 한국시리즈 복기' },
+  { href: '/predictions', title: '2027 순위 예측 · 외인 3+1', subtitle: '스토브리그 WAR 반영 시뮬레이션 & 외국인·아시아쿼터 계약 현황' },
   { href: '/compare', title: '선수 통산 · 구종 맞대결', subtitle: 'ERA+ / OPS+ 시대 보정 & 공식 PTS 구종 비교' },
   { href: '/records?year=2026&tab=GOLDEN_GLOVE', title: '골든글러브 · MVP 레이스', subtitle: '8개 부문 야구장 다이아몬드 포메이션' },
   { href: '/records?year=2026&tab=LEAGUE_TRENDS', title: 'KBO 시대 변천사 (2008–2026)', subtitle: '타고투저 · 공인구 · ABS 전후 분석' },

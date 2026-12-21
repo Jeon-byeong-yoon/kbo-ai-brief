@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { ChampionBanner } from '@/components/ChampionBanner';
 import { ChampionshipOdds } from '@/components/predictions/ChampionshipOdds';
+import { Season2027Preview } from '@/components/predictions/Season2027Preview';
 import { TeamBadge } from '@/components/ui/TeamBadge';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/Icons';
 import { ChampionshipPrediction } from '@/types/prediction';
@@ -13,27 +14,35 @@ import { TEAM_ASSETS, findTeam } from '@/lib/team-assets';
 import { POSTSEASON_BY_YEAR, POSTSEASON_YEARS } from '@/lib/postseason-2026';
 
 export default function PredictionsPage() {
-  const latestSeason = new Date().getFullYear();
+  const latestSeason = Math.min(new Date().getFullYear(), 2026);
+  const [mode, setMode] = useState<'preview2027' | 'history'>('preview2027');
   const [year, setYear] = useState(latestSeason);
   const [data, setData] = useState<ChampionshipPrediction | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   const [favoriteTeam, setFavoriteTeam] = useState('NONE');
   useEffect(() => {
     setFavoriteTeam(localStorage.getItem('kbo_favorite_team') ?? 'NONE');
-    const fromUrl = Number(new URLSearchParams(window.location.search).get('year'));
+    const rawYear = new URLSearchParams(window.location.search).get('year');
+    if (rawYear === '2027' || !rawYear) {
+      setMode('preview2027');
+      return;
+    }
+    const fromUrl = Number(rawYear);
     if (Number.isInteger(fromUrl) && fromUrl >= FIRST_SEASON && fromUrl <= latestSeason) {
       setYear(fromUrl);
+      setMode('history');
     }
   }, [latestSeason]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (String(year) === url.searchParams.get('year')) return;
-    url.searchParams.set('year', String(year));
+    const targetParam = mode === 'preview2027' ? '2027' : String(year);
+    if (targetParam === url.searchParams.get('year')) return;
+    url.searchParams.set('year', targetParam);
     window.history.replaceState(null, '', url);
-  }, [year]);
+  }, [mode, year]);
 
   const handleFavoriteTeamChange = (code: string) => {
     setFavoriteTeam(code);
@@ -41,6 +50,7 @@ export default function PredictionsPage() {
   };
 
   useEffect(() => {
+    if (mode !== 'history') return;
     let alive = true;
     setIsLoading(true);
     setError('');
@@ -66,7 +76,7 @@ export default function PredictionsPage() {
     return () => {
       alive = false;
     };
-  }, [year]);
+  }, [mode, year]);
 
   const years = useMemo(
     () => Array.from({ length: latestSeason - FIRST_SEASON + 1 }, (_, i) => latestSeason - i),
@@ -79,89 +89,134 @@ export default function PredictionsPage() {
     <div className="min-h-screen bg-bg pb-16">
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={handleFavoriteTeamChange} />
 
-      <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
+      <main className="mx-auto flex w-full max-w-shell flex-col gap-5 overflow-x-clip px-4 pt-6 sm:px-6 lg:px-8">
         <ChampionBanner />
 
-        {/* 시즌 선택 바 */}
+        {/* 모드 전환 & 시즌 선택 바 */}
         <section className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold text-accent">우승 확률 시뮬레이션 & 결과 복기</p>
+              <p className="text-xs font-semibold text-accent">
+                {mode === 'preview2027'
+                  ? '2027 시즌 프리뷰 · 스토브리그 WAR + 외국인 3+1'
+                  : '우승 확률 시뮬레이션 & 결과 복기'}
+              </p>
               <h1 className="mt-0.5 text-[18px] font-bold tracking-[-0.03em] text-fg sm:text-[20px]">
-                {year} 시즌 한국시리즈 우승 확률 예측
+                {mode === 'preview2027'
+                  ? '2027 KBO 예상 순위 · 우승 확률 & 외국인 계약 현황'
+                  : `${year} 시즌 한국시리즈 우승 확률 예측`}
               </h1>
               <p className="mt-0.5 text-xs text-fg3">
-                연도를 바꾸면 해당 시즌의 전력 추정치(피타고리안·실제 승률·선수 WAR) 기반 시뮬레이션 확률과 실제 포스트시즌 결과를 함께 복기할 수 있습니다.
+                {mode === 'preview2027'
+                  ? '2026 공식 팀 WAR에 이번 스토브리그 FA·트레이드·보상선수 IN/OUT을 반영해 2027 순위와 우승 확률을 예측하고, 구단별 외국인(3)+아시아쿼터(1) 계약 현황을 한눈에 보여줍니다.'
+                  : '연도를 바꾸면 해당 시즌의 전력 추정치(피타고리안·실제 승률·선수 WAR) 기반 시뮬레이션 확률과 실제 포스트시즌 결과를 함께 복기할 수 있습니다.'}
               </p>
             </div>
 
-            <div className="flex items-center gap-1 rounded-control border border-line bg-surface2/60 px-1.5 py-1">
+            <div className="inline-flex rounded-control border border-line bg-surface2/70 p-1">
               <button
                 type="button"
-                onClick={() => setYear((y) => Math.max(FIRST_SEASON, y - 1))}
-                disabled={year <= FIRST_SEASON}
-                aria-label="이전 시즌"
-                className="flex h-8 w-8 items-center justify-center rounded-chip text-fg2 transition-colors hover:bg-surface hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+                onClick={() => setMode('preview2027')}
+                className={`rounded-chip px-3 py-1.5 text-xs font-bold transition-colors ${
+                  mode === 'preview2027'
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-fg2 hover:text-fg'
+                }`}
               >
-                <ChevronLeftIcon />
+                2027 시즌 프리뷰
               </button>
-
-              <label className="relative flex items-center gap-1.5 rounded-control px-2.5 py-1 transition-colors hover:bg-surface">
-                <span className="tnum min-w-[54px] text-center text-[18px] font-bold tracking-[-0.03em] text-fg">
-                  {year}
-                </span>
-                <ChevronDownIcon className="text-fg3" />
-                <select
-                  value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
-                  aria-label="시뮬레이션 시즌 선택"
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y} 시즌{POSTSEASON_BY_YEAR[y] ? ` (${TEAM_ASSETS[POSTSEASON_BY_YEAR[y].champion].shortName} 우승)` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               <button
                 type="button"
-                onClick={() => setYear((y) => Math.min(latestSeason, y + 1))}
-                disabled={year >= latestSeason}
-                aria-label="다음 시즌"
-                className="flex h-8 w-8 items-center justify-center rounded-chip text-fg2 transition-colors hover:bg-surface hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+                onClick={() => setMode('history')}
+                className={`rounded-chip px-3 py-1.5 text-xs font-bold transition-colors ${
+                  mode === 'history'
+                    ? 'bg-surface text-accent shadow-sm'
+                    : 'text-fg2 hover:text-fg'
+                }`}
               >
-                <ChevronRightIcon />
+                과거 시즌 복기 (2008–{latestSeason})
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-            {POSTSEASON_YEARS.map((y) => {
-              const active = y === year;
-              const ps = POSTSEASON_BY_YEAR[y];
-              return (
-                <button
-                  key={y}
-                  type="button"
-                  onClick={() => setYear(y)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-chip border px-2.5 py-1 text-xs transition-colors ${
-                    active
-                      ? 'border-accent bg-accent-soft font-bold text-accent'
-                      : 'border-line bg-surface2/50 font-medium text-fg2 hover:border-accent/40 hover:text-fg'
-                  }`}
-                >
-                  <span className="tnum">{y}</span>
-                  <TeamBadge team={ps.champion} size={15} radius={4} />
-                  <span className="text-[11px]">{TEAM_ASSETS[ps.champion].shortName}</span>
-                </button>
-              );
-            })}
-          </div>
+          {mode === 'history' && (
+            <>
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-hair pt-3.5">
+                <p className="text-xs font-medium text-fg2">복기할 시즌을 선택하세요</p>
+                <div className="flex items-center gap-1 rounded-control border border-line bg-surface2/60 px-1.5 py-1">
+                  <button
+                    type="button"
+                    onClick={() => setYear((y) => Math.max(FIRST_SEASON, y - 1))}
+                    disabled={year <= FIRST_SEASON}
+                    aria-label="이전 시즌"
+                    className="flex h-8 w-8 items-center justify-center rounded-chip text-fg2 transition-colors hover:bg-surface hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <ChevronLeftIcon />
+                  </button>
+
+                  <label className="relative flex items-center gap-1.5 rounded-control px-2.5 py-1 transition-colors hover:bg-surface">
+                    <span className="tnum min-w-[54px] text-center text-[18px] font-bold tracking-[-0.03em] text-fg">
+                      {year}
+                    </span>
+                    <ChevronDownIcon className="text-fg3" />
+                    <select
+                      value={year}
+                      onChange={(e) => setYear(Number(e.target.value))}
+                      aria-label="시뮬레이션 시즌 선택"
+                      className="absolute inset-0 cursor-pointer opacity-0"
+                    >
+                      {years.map((y) => (
+                        <option key={y} value={y}>
+                          {y} 시즌
+                          {POSTSEASON_BY_YEAR[y]
+                            ? ` (${TEAM_ASSETS[POSTSEASON_BY_YEAR[y].champion].shortName} 우승)`
+                            : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setYear((y) => Math.min(latestSeason, y + 1))}
+                    disabled={year >= latestSeason}
+                    aria-label="다음 시즌"
+                    className="flex h-8 w-8 items-center justify-center rounded-chip text-fg2 transition-colors hover:bg-surface hover:text-fg disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <ChevronRightIcon />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+                {POSTSEASON_YEARS.map((y) => {
+                  const active = y === year;
+                  const ps = POSTSEASON_BY_YEAR[y];
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      onClick={() => setYear(y)}
+                      className={`flex shrink-0 items-center gap-1.5 rounded-chip border px-2.5 py-1 text-xs transition-colors ${
+                        active
+                          ? 'border-accent bg-accent-soft font-bold text-accent'
+                          : 'border-line bg-surface2/50 font-medium text-fg2 hover:border-accent/40 hover:text-fg'
+                      }`}
+                    >
+                      <span className="tnum">{y}</span>
+                      <TeamBadge team={ps.champion} size={15} radius={4} />
+                      <span className="text-[11px]">{TEAM_ASSETS[ps.champion].shortName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </section>
 
-        {isLoading ? (
+        {mode === 'preview2027' ? (
+          <Season2027Preview favoriteTeam={favoriteTeam} />
+        ) : isLoading ? (
           <div className="rounded-card border border-line bg-surface py-24 text-center shadow-card">
             <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-line border-t-accent" />
             <p className="text-[13px] text-fg2">{year} 시즌을 20,000번 시뮬레이션하는 중입니다</p>
