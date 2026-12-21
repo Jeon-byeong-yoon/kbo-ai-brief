@@ -15,6 +15,9 @@ describe('fa-history archive and WAR efficiency engine', () => {
     expect(archive.contracts[1].name).toBe('노시환');
     expect(archive.contracts[1].totalEok).toBe(307);
     expect(archive.contracts[1].totalYears).toBe(11);
+
+    expect(archive.summary.highestAav.name).toBe('원태인');
+    expect(archive.summary.highestAav.aavEok).toBe(48.8);
   });
 
   it('automatically computes actual contract-period stats and WAR cost efficiency from 2017~2026 snapshots', () => {

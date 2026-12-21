@@ -1,6 +1,6 @@
 import { TEAM_ASSETS, TEAM_CODES, type TeamCode } from './team-assets';
 
-export const FA_AS_OF = '2026-12-04';
+export const FA_AS_OF = '2026-12-21';
 export const FA_SOURCES = {
   approved: 'https://koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12243',
   eligible: 'https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=12242',
@@ -922,7 +922,87 @@ const CONTRACTS: Record<string, FAContract> = {
     maxEok: 308,
     announced: '2026-12-03',
     source: FA_SOURCES.ssg,
-    details: '계약금 150억 · 연봉 129억 · 옵션 29억 (KBO 역대 최고액)',
+    details: '계약금 150억 · 연봉 129억 · 옵션 29억 (KBO 역대 최고 총액 · 보상: 10억 + 박시후)',
+  },
+  원태인: {
+    team: 'SAMSUNG',
+    years: '4년',
+    maxEok: 195,
+    announced: '2026-12-06',
+    source: FA_SOURCES.approved,
+    details: '4년 최대 195억 삼성 잔류 (KBO 투수·전체 역대 최고 연평균 48.75억)',
+  },
+  김태군: {
+    team: 'KIA',
+    years: '3년',
+    maxEok: 25,
+    announced: '2026-12-07',
+    source: FA_SOURCES.approved,
+    details: '3년 총액 25억 KIA 잔류',
+  },
+  전병우: {
+    team: 'SAMSUNG',
+    years: '4년',
+    maxEok: 14,
+    announced: '2026-12-08',
+    source: FA_SOURCES.approved,
+    details: '4년 최대 14억 삼성 잔류',
+  },
+  홍창기: {
+    team: 'KIA',
+    years: '4년',
+    maxEok: 100,
+    announced: '2026-12-10',
+    source: FA_SOURCES.approved,
+    details: '4년 총액 100억 KIA 이적 (보상: 10.4억 + 내야수 박민)',
+  },
+  박상원: {
+    team: 'HANWHA',
+    years: '2+2년',
+    maxEok: 27,
+    announced: '2026-12-11',
+    source: FA_SOURCES.approved,
+    details: '2+2년 최대 27억 한화 잔류',
+  },
+  김상수: {
+    team: 'KT',
+    years: '2+1년',
+    maxEok: 18,
+    announced: '2026-12-14',
+    source: FA_SOURCES.approved,
+    details: '2+1년 최대 18억 KT 잔류',
+  },
+  정수빈: {
+    team: 'DOOSAN',
+    years: '4년',
+    maxEok: 44,
+    announced: '2026-12-18',
+    source: FA_SOURCES.doosan,
+    details: '계약금 20억 · 연봉 12억 · 인센티브 12억 두산 잔류',
+  },
+  김호령: {
+    team: 'KIWOOM',
+    years: '4년',
+    maxEok: 55,
+    announced: '2026-12-20',
+    source: FA_SOURCES.approved,
+    details: '계약금 15억 · 연봉 20억 · 옵션 20억 키움 이적 (C등급 보상금 3.75억)',
+  },
+  박동원: {
+    team: 'DOOSAN',
+    years: '4년',
+    maxEok: 50,
+    announced: '2026-12-21',
+    source: FA_SOURCES.doosan,
+    details: '계약금 26억 · 연봉 12억 · 인센티브 12억 두산 이적',
+  },
+  배정대: {
+    team: 'DOOSAN',
+    years: '3년',
+    maxEok: 14,
+    announced: '2026-12-21',
+    source: FA_SOURCES.doosan,
+    details: 'KT와 3년 최대 14억 계약 후 사인 앤드 트레이드로 두산 이적 (김기연·천현재 ↔ 배정대)',
   },
 };
 

@@ -299,6 +299,8 @@ export function extractLiveBuzzFromRss(
 const LIVE_CACHE_TTL_MS = 1000 * 60 * 10; // 10분
 let cachedLive: { expiresAt: number; payload: LiveFAMarketPayload } | null = null;
 let inflightLive: Promise<LiveFAMarketPayload> | null = null;
+/** 한 번 2개 이상 언론사 합의로 감지된 계약은 이후 RSS 피드에서 밀려나도 사라지지 않도록 유지 */
+const stickyConfirmedContracts: Record<string, FAContract> = {};
 
 async function fetchRssQuery(query: string): Promise<RssNewsItem[]> {
   const q = encodeURIComponent(query);
@@ -317,10 +319,13 @@ async function fetchRssQuery(query: string): Promise<RssNewsItem[]> {
   }
 }
 
-async function fetchRssBatch(playerNames: string[]): Promise<RssNewsItem[]> {
-  if (playerNames.length === 0) return [];
-  const namesQ = playerNames.join(' OR ');
-  return fetchRssQuery(`KBO FA 계약 억 (${namesQ}) when:30d`);
+/**
+ * 선수별 전용 계약 RSS 쿼리(when:90d).
+ * 여러 선수를 한 번에 OR로 묶으면 방금 계약한 선수 기사가 피드를 도배해
+ * 며칠 전 계약한 선수 기사를 밀어내는 현상이 발생하므로 선수 단위로 개별 조회한다.
+ */
+async function fetchPlayerContractRss(playerName: string): Promise<RssNewsItem[]> {
+  return fetchRssQuery(`KBO FA ${playerName} 계약 억 when:90d`);
 }
 
 async function fetchBuzzBatch(playerNames: string[]): Promise<RssNewsItem[]> {
@@ -339,24 +344,34 @@ export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMar
 
   const run = (async (): Promise<LiveFAMarketPayload> => {
     const unsigned = FA_2027.filter((p) => !p.contract);
-    const batches: string[][] = [];
-    const batchSize = 6;
-    for (let i = 0; i < unsigned.length; i += batchSize) {
-      batches.push(unsigned.slice(i, i + batchSize).map((p) => p.name));
+    const buzzBatches: string[][] = [];
+    const buzzBatchSize = 2;
+    for (let i = 0; i < unsigned.length; i += buzzBatchSize) {
+      buzzBatches.push(unsigned.slice(i, i + buzzBatchSize).map((p) => p.name));
     }
 
-    const [contractBatches, buzzBatches] = await Promise.all([
-      Promise.all(batches.map(fetchRssBatch)),
-      Promise.all(batches.map(fetchBuzzBatch)),
+    const [contractBatches, buzzResults] = await Promise.all([
+      Promise.all(unsigned.map((p) => fetchPlayerContractRss(p.name))),
+      Promise.all(buzzBatches.map(fetchBuzzBatch)),
     ]);
 
     const contractItems = contractBatches.flat();
-    const buzzItems = [...buzzBatches.flat(), ...contractItems];
+    const buzzItems = [...buzzResults.flat(), ...contractItems];
     const allNames = FA_2027.map((p) => p.name);
 
-    const liveContracts = detectConfirmedContractsFromRss(contractItems, unsigned, allNames, 2);
-    const mergedPlayers = mergeLiveFAContracts(FA_2027, liveContracts);
-    const liveDetectedNames = Object.keys(liveContracts);
+    const newlyDetected = detectConfirmedContractsFromRss(contractItems, unsigned, allNames, 2);
+    for (const [name, contract] of Object.entries(newlyDetected)) {
+      stickyConfirmedContracts[name] = contract;
+    }
+
+    const combinedLiveContracts: Record<string, FAContract> = {
+      ...stickyConfirmedContracts,
+      ...newlyDetected,
+    };
+    const mergedPlayers = mergeLiveFAContracts(FA_2027, combinedLiveContracts);
+    const liveDetectedNames = mergedPlayers
+      .filter((p) => p.contract?.liveDetected)
+      .map((p) => p.name);
 
     const stillUnsigned = mergedPlayers.filter((p) => !p.contract);
     const buzzByPlayer = extractLiveBuzzFromRss(buzzItems, stillUnsigned, allNames);
@@ -370,7 +385,7 @@ export async function fetchLiveFAMarket(forceRefresh = false): Promise<LiveFAMar
     const payload: LiveFAMarketPayload = {
       asOf: latestAnnounced && latestAnnounced > FA_AS_OF ? latestAnnounced : FA_AS_OF,
       lastCheckedAt: new Date().toISOString(),
-      scannedHeadlines: contractItems.length + buzzBatches.flat().length,
+      scannedHeadlines: contractItems.length + buzzResults.flat().length,
       liveDetectedNames,
       players: mergedPlayers,
       buzzByPlayer,
