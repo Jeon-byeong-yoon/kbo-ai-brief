@@ -13,6 +13,7 @@ import {
   VsRecord,
 } from '@/components/teams/TeamSections';
 import { TeamHistorySection } from '@/components/teams/TeamHistorySection';
+import { TeamDepthChartSection } from '@/components/teams/TeamDepthChartSection';
 import { TeamPage } from '@/types/team-page';
 import { FIRST_SEASON } from '@/types/season';
 import { TEAM_CODES, TEAM_ASSETS, findTeam, type TeamCode } from '@/lib/team-assets';
@@ -102,10 +103,18 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
 
   useEffect(() => {
     if (!team) return;
-    if (typeof window !== 'undefined' && window.location.hash === '#team-history') {
-      requestAnimationFrame(() => {
-        document.getElementById('team-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    if (typeof window !== 'undefined') {
+      const targetId =
+        window.location.hash === '#depth-chart'
+          ? 'depth-chart'
+          : window.location.hash === '#team-history'
+            ? 'team-history'
+            : null;
+      if (targetId) {
+        requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     }
   }, [team]);
 
@@ -258,9 +267,11 @@ export default function TeamDetailPage({ params }: { params: Promise<{ code: str
           </>
         )}
 
-        {/* 구단 스토브리그 & 19개년 순위 타임라인 · 프랜차이즈 베스트 10은 시즌 API와 독립적으로 항상 표시 */}
+        {/* 2027 예상 주전·후보 명단(Depth Chart) · 스토브리그 진단 · 19년 역사 & 팀 WAR */}
         {resolvedTeamCode && (
           <>
+            <TeamDepthChartSection teamCode={resolvedTeamCode} />
+
             <TeamStoveLeagueSection teamCode={resolvedTeamCode} />
 
             <div id="team-history" className="scroll-mt-20">

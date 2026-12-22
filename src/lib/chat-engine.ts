@@ -12,6 +12,7 @@ import {
 import { FA_2027, FA_2028_CANDIDATES, FA_AS_OF } from '@/lib/fa-market';
 import { CUMULATIVE_MONEY_LEADERS, HISTORICAL_MEGA_CONTRACTS } from '@/lib/fa-history';
 import { buildAllTeamSeasonWars, buildTeamWarReport } from '@/lib/team-war';
+import { buildTeamDepthChart2027 } from '@/lib/team-depth-chart';
 import { getPitcherScoutingReport } from '@/lib/pitcher-repertoire';
 import { getPostseasonYear, POSTSEASON_BY_YEAR, POSTSEASON_YEARS } from '@/lib/postseason-2026';
 import { findTeam, TEAM_ASSETS, TEAM_CODES, type TeamCode } from '@/lib/team-assets';
@@ -20,6 +21,7 @@ import { CHAT_FAQ_ENTRIES, getContextualSuggestions, type ChatLink } from '@/lib
 export type ChatIntent =
   | 'APP_FAQ'
   | 'FOREIGN_ROSTER_2027'
+  | 'TEAM_DEPTH_CHART'
   | 'SEASON_2027_PREVIEW'
   | 'FA_MARKET'
   | 'FA_HISTORY'
@@ -301,6 +303,112 @@ function handleForeignRoster(norm: string, teamCode: TeamCode | null): ChatAnswe
     })),
     links: [{ label: '구단별 상세 로스터 보기 →', href: '/predictions' }],
     followUps: ['외국인 아직 미정인 팀 모아줘', '아시아쿼터 현황', '2027 우승 확률 Top 5'],
+  };
+}
+
+function handleTeamDepthChart(norm: string, teamCode: TeamCode | null): ChatAnswer {
+  const code = teamCode ?? 'LG';
+  const chart = buildTeamDepthChart2027(code);
+
+  // 투수 로테이션 / 불펜 질문
+  if (hasAny(norm, ['선발', '로테이션', '불펜', '마무리', '투수진'])) {
+    const rows: ChatTableRow[] = [
+      ...chart.rotation.map((p) => ({
+        label: `${p.roleBadge} · ${p.name}`,
+        sublabel: p.statSummary,
+        value: p.war2026 !== null ? `WAR ${p.war2026.toFixed(2)}` : p.note ?? '신규',
+        badge: p.tags[0],
+        badgeTone: p.isPendingSlot
+          ? ('amber' as const)
+          : p.tags.some((t) => t.includes('NEW'))
+            ? ('win' as const)
+            : ('accent' as const),
+      })),
+      ...(chart.closer
+        ? [
+            {
+              label: `${chart.closer.roleBadge} · ${chart.closer.name}`,
+              sublabel: chart.closer.statSummary,
+              value:
+                chart.closer.war2026 !== null ? `WAR ${chart.closer.war2026.toFixed(2)}` : '-',
+              badge: '마무리',
+              badgeTone: 'accent' as const,
+            },
+          ]
+        : []),
+    ];
+
+    return {
+      intent: 'TEAM_DEPTH_CHART',
+      categoryLabel: `2027 뎁스 차트 · ${chart.asOf} 기준`,
+      title: `${chart.teamName} 2027 예상 선발 로테이션 & 마무리`,
+      summary: `선발 ${chart.rotation.length}명(후보 ${chart.rotationBackups.length}명)과 마무리 ${
+        chart.closer?.name ?? '-'
+      } 중심 불펜 ${chart.summary.bullpenCount}명 구성입니다.`,
+      rows,
+      links: [
+        { label: `${chart.shortName} 전체 주전·후보 뎁스 보기 →`, href: `/teams/${code}#depth-chart` },
+      ],
+      followUps: [
+        `${chart.shortName} 2027 주전 라인업`,
+        `${chart.shortName} 2027 외국인 현황`,
+        `${chart.shortName} 2027 예상 순위`,
+      ],
+    };
+  }
+
+  // 기본: 야수 9포지션 예상 주전 + 1순위 후보
+  const rows: ChatTableRow[] = chart.hitters.map((g) => {
+    const starterNames = g.starters.map((s) => s.name).join(' · ');
+    const backupNames =
+      g.backups.length > 0
+        ? `후보: ${g.backups.slice(0, 2).map((b) => b.name).join(', ')}`
+        : '후보 없음';
+    const topTag = g.starters.flatMap((s) => s.tags)[0];
+    return {
+      label: `${g.positionKey} · ${starterNames}`,
+      sublabel: backupNames,
+      value:
+        g.starters[0]?.war2026 !== null && g.starters[0]?.war2026 !== undefined
+          ? `WAR ${g.starters[0].war2026.toFixed(2)}`
+          : g.starters[0]?.isPendingSlot
+            ? '미정'
+            : '신규',
+      badge: topTag,
+      badgeTone:
+        topTag === '아직 미정' || topTag === '미계약 FA'
+          ? 'amber'
+          : topTag?.includes('NEW')
+            ? 'win'
+            : 'accent',
+    };
+  });
+
+  return {
+    intent: 'TEAM_DEPTH_CHART',
+    categoryLabel: `2027 Depth Chart · ${chart.asOf} 기준`,
+    title: `${chart.teamName} 2027 예상 주전 라인업 & 주전급 후보`,
+    summary: `2026 공식 기록·확정 스토브리그 이적·외인(3+1)을 반영한 ${chart.shortName}의 야수 주전 ${chart.summary.starterHittersCount}명 및 백업 후보 ${chart.summary.backupHittersCount}명 구성입니다.`,
+    metrics: [
+      { label: '야수 주전/후보', value: `${chart.summary.starterHittersCount} / ${chart.summary.backupHittersCount}명`, tone: 'accent' },
+      { label: '선발 / 불펜', value: `${chart.summary.rotationCount}선발 · ${chart.summary.bullpenCount}불펜` },
+      { label: 'NEW 영입', value: `${chart.summary.newAcquisitionsCount}명`, tone: 'win' },
+      {
+        label: '미정 외인',
+        value: `${chart.summary.pendingForeignCount}자리`,
+        tone: chart.summary.pendingForeignCount > 0 ? 'amber' : 'default',
+      },
+    ],
+    rows,
+    links: [
+      { label: `${chart.shortName} 전체 뎁스 차트 열기 →`, href: `/teams/${code}#depth-chart` },
+      { label: '2027 시즌 프리뷰 →', href: '/predictions' },
+    ],
+    followUps: [
+      `${chart.shortName} 선발 로테이션`,
+      `${chart.shortName} 2027 외국인 현황`,
+      `${chart.shortName} 2027 예상 순위`,
+    ],
   };
 }
 
@@ -1120,6 +1228,24 @@ export function answerChatQuestion(rawMessage: string, pathname?: string): ChatA
   // 2) 외국인 3명 + 아시아쿼터 1명
   if (hasAny(norm, ['외국인', '외인', '용병', '아시아쿼터', '아쿼', '미정'])) {
     return handleForeignRoster(norm, teamCode);
+  }
+
+  // 2-b) 2027 구단별 주전 라인업 · 선발 로테이션 · 후보 명단 (Depth Chart)
+  if (
+    hasAny(norm, [
+      '주전',
+      '뎁스',
+      '라인업',
+      '로스터',
+      '로테이션',
+      '후보 명단',
+      '백업',
+      '선발진',
+      '불펜진',
+      '마무리 투수',
+    ])
+  ) {
+    return handleTeamDepthChart(norm, teamCode);
   }
 
   // 3) 투수 구종 · 구속 스카우팅

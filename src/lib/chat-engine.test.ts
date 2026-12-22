@@ -86,6 +86,17 @@ describe('free built-in KBO chat engine (12 intents + honest fallback)', () => {
     expect(team.title).toContain('삼성');
   });
 
+  it('answers 2027 team depth chart queries (starting lineup & rotation)', () => {
+    const lineup = answerChatQuestion('SSG 2027 주전 라인업');
+    expect(lineup.intent).toBe('TEAM_DEPTH_CHART');
+    expect(lineup.title).toContain('SSG');
+    expect(lineup.rows?.some((r) => r.label.includes('구자욱'))).toBe(true);
+
+    const rot = answerChatQuestion('삼성 선발 로테이션');
+    expect(rot.intent).toBe('TEAM_DEPTH_CHART');
+    expect(rot.title).toContain('삼성');
+  });
+
   it('returns an honest fallback with contextual suggestions for out-of-scope questions', () => {
     const fb = answerChatQuestion('오늘 저녁 메뉴 추천해줘', '/predictions');
     expect(fb.intent).toBe('FALLBACK_HELP');
