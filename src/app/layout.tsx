@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { THEME_STORAGE_KEY } from '@/lib/theme';
 import { MobileAppShell } from '@/components/MobileAppShell';
+import { ChatAssistant } from '@/components/ChatAssistant';
 
 export const metadata: Metadata = {
   title: 'KBO AI Brief - 준실시간 KBO 야구 경기 정보 & 데이터 분석',
@@ -55,6 +56,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-bg pb-[calc(64px+env(safe-area-inset-bottom))] font-sans text-fg antialiased lg:pb-0">
         {children}
         <MobileAppShell />
+        <ChatAssistant />
       </body>
     </html>
   );
