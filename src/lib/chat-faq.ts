@@ -177,10 +177,10 @@ export function getContextualSuggestions(pathname?: string): string[] {
     if (TEAM_CODES.includes(code)) {
       const name = TEAM_ASSETS[code].shortName;
       return [
+        `${name} 2027 주전 라인업`,
+        `${name} 선발 로테이션`,
         `${name} 2027 외국인 현황`,
         `${name} 역대 베스트10`,
-        `${name} 역대 최고 팀 WAR`,
-        `${name} 2027 예상 순위`,
       ];
     }
   }

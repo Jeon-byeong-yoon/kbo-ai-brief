@@ -520,6 +520,12 @@ function TeamOffseasonCard({
             외인·아시아쿼터 {team.foreignSignedCount}/4 확정
           </span>
           <Link
+            href={`/teams/${team.teamCode}#depth-chart`}
+            className="rounded-chip bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent hover:opacity-80"
+          >
+            2027 주전·후보 명단 →
+          </Link>
+          <Link
             href={`/teams/${team.teamCode}`}
             className="rounded-chip border border-line bg-surface2/60 px-2.5 py-0.5 text-[11px] font-semibold text-fg2 hover:border-accent/40 hover:text-fg"
           >

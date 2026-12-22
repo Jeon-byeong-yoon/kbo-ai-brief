@@ -98,7 +98,7 @@ const round1 = (n: number) => Number(n.toFixed(1));
  * (FA 이적, FA 보상선수, 사인 앤드 트레이드, 일반 트레이드, 옵트아웃·방출 영입).
  * war2026 값은 내장 2026 공식 스냅샷(seasons-2008-2026.json)에서 자동 조회한다.
  */
-interface OffseasonMoveSeed {
+export interface OffseasonMoveSeed {
   id: string;
   name: string;
   playerType: 'HITTER' | 'PITCHER';
@@ -109,7 +109,7 @@ interface OffseasonMoveSeed {
   note: string;
 }
 
-const OFFSEASON_MOVE_SEEDS_2027: readonly OffseasonMoveSeed[] = [
+export const OFFSEASON_MOVE_SEEDS_2027: readonly OffseasonMoveSeed[] = [
   // FA 이적 4건
   {
     id: 'fa-koo-samsung-ssg',
