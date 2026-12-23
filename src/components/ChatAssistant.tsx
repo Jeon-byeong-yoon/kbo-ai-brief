@@ -315,6 +315,7 @@ export const ChatAssistant: React.FC = () => {
                   <p className="text-[11px] font-semibold text-fg3">이런 것도 바로 물어볼 수 있어요</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {[
+                      '이 앱 어떤 기능들이 있어?',
                       '두산 외국인 현황',
                       '구자욱 FA 계약 얼마야?',
                       '원태인 구종 알려줘',
