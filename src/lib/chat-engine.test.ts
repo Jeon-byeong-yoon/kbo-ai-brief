@@ -16,7 +16,7 @@ describe('free built-in KBO chat engine (12 intents + honest fallback)', () => {
   it('answers 2027 foreign 3+1 roster and pending slot queries', () => {
     const pending = answerChatQuestion('외국인 아직 미정인 팀 모아줘');
     expect(pending.intent).toBe('FOREIGN_ROSTER_2027');
-    expect(pending.rows?.length).toBeGreaterThanOrEqual(4);
+    expect(pending.rows?.length).toBeGreaterThanOrEqual(3);
     expect(pending.rows?.every((r) => r.value === '아직 미정')).toBe(true);
 
     const doosan = answerChatQuestion('두산 외국인 현황');
@@ -47,7 +47,7 @@ describe('free built-in KBO chat engine (12 intents + honest fallback)', () => {
 
     const hist = answerChatQuestion('역대 최고액 FA Top 5');
     expect(hist.intent).toBe('FA_HISTORY');
-    expect(hist.rows?.[0].label).toContain('구자욱');
+    expect(hist.rows?.[0].label).toContain('김주원');
   });
 
   it('answers all-time team WAR ranking and franchise Best 10 queries', () => {

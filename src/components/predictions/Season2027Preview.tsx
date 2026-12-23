@@ -38,37 +38,36 @@ export const Season2027Preview: React.FC<{
   const [unsignedMode, setUnsignedMode] = useState<'retain' | 'leave'>('retain');
   const [report, setReport] = useState<Season2027PreviewReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedTeam, setSelectedTeam] = useState<'ALL' | TeamCode>('ALL');
   const rosterBoardRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    setIsLoading(true);
+  const loadPreview = async (mode: 'retain' | 'leave', refresh = false) => {
+    if (refresh) setIsRefreshing(true);
+    else setIsLoading(true);
     setError('');
-    fetch(`/api/predictions/2027?unsignedMode=${unsignedMode}`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (!alive) return;
-        if (json.success && json.data) {
-          setReport(json.data as Season2027PreviewReport);
-        } else {
-          setReport(null);
-          setError(json.error ?? '2027 시즌 프리뷰를 불러오지 못했습니다.');
-        }
-      })
-      .catch(() => {
-        if (alive) {
-          setReport(null);
-          setError('2027 시즌 프리뷰를 불러오지 못했습니다.');
-        }
-      })
-      .finally(() => {
-        if (alive) setIsLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
+    try {
+      const url = `/api/predictions/2027?unsignedMode=${mode}${refresh ? '&refresh=1' : ''}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      if (json.success && json.data) {
+        setReport(json.data as Season2027PreviewReport);
+      } else {
+        setReport(null);
+        setError(json.error ?? '2027 시즌 프리뷰를 불러오지 못했습니다.');
+      }
+    } catch {
+      setReport(null);
+      setError('2027 시즌 프리뷰를 불러오지 못했습니다.');
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPreview(unsignedMode, false);
   }, [unsignedMode]);
 
   const filteredTeams = useMemo(() => {
@@ -380,13 +379,30 @@ export const Season2027Preview: React.FC<{
                 외국인 선수 3명(투수 2·타자 1)과 2026~2027 신설 아시아쿼터 1명, 그리고 국내 FA·트레이드·보상선수 이동을 구단별로 정리했습니다.
               </p>
             </div>
-            <Link
-              href="/fa"
-              className="rounded-chip bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent hover:opacity-80"
-            >
-              FA 시장 전체 보기 →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadPreview(unsignedMode, true)}
+                disabled={isRefreshing}
+                className="rounded-chip border border-line bg-surface2/70 px-3 py-1.5 text-xs font-semibold text-fg2 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-50"
+              >
+                {isRefreshing ? '뉴스 스캔 중...' : '외인·FA 최신 뉴스 다시 확인'}
+              </button>
+              <Link
+                href="/fa"
+                className="rounded-chip bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent hover:opacity-80"
+              >
+                FA 시장 전체 보기 →
+              </Link>
+            </div>
           </div>
+
+          {report.liveForeignMeta && (
+            <p className="tnum mt-2 text-[11px] text-fg3">
+              실시간 뉴스 자동 감지 연동 중 (미정 슬롯 기사 {report.liveForeignMeta.scannedHeadlines}건 스캔 ·
+              독립 언론사 2곳 이상 공식 확정 보도 시 자동 반영)
+            </p>
+          )}
 
           {/* 구단 필터 칩 */}
           <div className="mt-3.5 flex gap-1.5 overflow-x-auto pb-1">
@@ -564,13 +580,20 @@ function TeamOffseasonCard({
                   >
                     {slot.slotLabel}
                   </span>
-                  <span
-                    className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold ${statusBadgeClass(
-                      slot.status,
-                    )}`}
-                  >
-                    {slot.status}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    {slot.liveDetected && (
+                      <span className="rounded-chip bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-bold text-accent">
+                        자동감지
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold ${statusBadgeClass(
+                        slot.status,
+                      )}`}
+                    >
+                      {slot.status}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-1.5 flex items-baseline justify-between gap-1.5">

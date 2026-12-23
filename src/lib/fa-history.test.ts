@@ -2,19 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { buildHistoricalFAArchive, HISTORICAL_MEGA_CONTRACTS } from '@/lib/fa-history';
 
 describe('fa-history archive and WAR efficiency engine', () => {
-  it('contains verified 2008~2026 mega contracts led by Koo Ja-wook (308억) and Noh Si-hwan (307억)', () => {
+  it('contains verified 2008~2026 mega contracts led by Kim Ju-won (310억), Koo Ja-wook (308억), and Noh Si-hwan (307억)', () => {
     const archive = buildHistoricalFAArchive();
     expect(archive.contracts.length).toBe(HISTORICAL_MEGA_CONTRACTS.length);
     expect(archive.contracts.length).toBeGreaterThanOrEqual(30);
 
-    expect(archive.summary.highestTotal.name).toBe('구자욱');
-    expect(archive.summary.highestTotal.totalEok).toBe(308);
-    expect(archive.summary.highestTotal.aavEok).toBe(38.5);
+    expect(archive.summary.highestTotal.name).toBe('김주원');
+    expect(archive.summary.highestTotal.totalEok).toBe(310);
+    expect(archive.summary.highestTotal.totalYears).toBe(10);
+    expect(archive.summary.highestTotal.aavEok).toBe(31.0);
     expect(archive.summary.highestTotal.status).toBe('UPCOMING');
 
-    expect(archive.contracts[1].name).toBe('노시환');
-    expect(archive.contracts[1].totalEok).toBe(307);
-    expect(archive.contracts[1].totalYears).toBe(11);
+    expect(archive.contracts[1].name).toBe('구자욱');
+    expect(archive.contracts[1].totalEok).toBe(308);
+    expect(archive.contracts[1].aavEok).toBe(38.5);
+
+    expect(archive.contracts[2].name).toBe('노시환');
+    expect(archive.contracts[2].totalEok).toBe(307);
+    expect(archive.contracts[2].totalYears).toBe(11);
 
     expect(archive.summary.highestAav.name).toBe('원태인');
     expect(archive.summary.highestAav.aavEok).toBe(48.8);

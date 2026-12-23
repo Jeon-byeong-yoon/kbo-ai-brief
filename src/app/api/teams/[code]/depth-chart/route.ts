@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildTeamDepthChart2027 } from '@/lib/team-depth-chart';
+import { fetchLiveForeignRosters } from '@/lib/foreign-live';
 import { findTeam } from '@/lib/team-assets';
 
 export async function GET(
@@ -16,10 +17,19 @@ export async function GET(
       );
     }
 
-    const data = buildTeamDepthChart2027(asset.code);
+    const liveForeign = await Promise.race([
+      fetchLiveForeignRosters(false).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
+    ]);
+
+    const data = buildTeamDepthChart2027(
+      asset.code,
+      liveForeign?.rosters[asset.code],
+      liveForeign?.asOf,
+    );
     return NextResponse.json(
       { success: true, data },
-      { headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=7200' } },
+      { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=3600' } },
     );
   } catch (error) {
     console.error('[/api/teams/[code]/depth-chart] error:', error);

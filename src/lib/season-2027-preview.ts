@@ -36,6 +36,10 @@ export interface ForeignPlayerSlot2027 {
   nationality?: string;
   contractText: string;
   note: string;
+  /** Google News 다중 언론사 합의로 실시간 자동 감지된 계약 여부 */
+  liveDetected?: boolean;
+  confirmedOutlets?: number;
+  sourceUrl?: string;
 }
 
 export interface Team2027Projection {
@@ -86,6 +90,11 @@ export interface Season2027PreviewReport {
     biggestLoser: Team2027Projection;
     totalForeignConfirmed: number;
     totalForeignSlots: number;
+  };
+  liveForeignMeta?: {
+    lastCheckedAt: string;
+    scannedHeadlines: number;
+    liveDetectedCount: number;
   };
   generatedAt: string;
 }
@@ -526,10 +535,11 @@ export const FOREIGN_ROSTERS_2027: Record<TeamCode, ForeignPlayerSlot2027[]> = {
     {
       slotLabel: '외국인 투수',
       category: 'FOREIGN_PITCHER',
-      name: '아직 미정',
-      status: '아직 미정',
-      contractText: '계약 미정',
-      note: '로건 앨런 결별 후 새 외국인 선발 물색 중',
+      name: '마이클 로렌젠',
+      status: '신규 영입',
+      nationality: '미국',
+      contractText: '총액 100만 달러',
+      note: '계약금 20만 · 연봉 80만 · MLB 올스타·노히트노런 출신 우완 (12/22 확정)',
     },
     {
       slotLabel: '아시아쿼터 (투수)',
@@ -545,10 +555,11 @@ export const FOREIGN_ROSTERS_2027: Record<TeamCode, ForeignPlayerSlot2027[]> = {
     {
       slotLabel: '외국인 타자',
       category: 'FOREIGN_HITTER',
-      name: '아직 미정',
-      status: '아직 미정',
-      contractText: '계약 미정',
-      note: '요나단 페라자(2026 WAR 5.08) 재계약·교체 최종 조율 중',
+      name: '스튜어트 페어차일드',
+      status: '신규 영입',
+      nationality: '미국(대만계)',
+      contractText: '총액 80만 달러',
+      note: '계약금 10만 · 연봉 40만 · 옵션 30만 · 2026 WBC 대만 국대 중견수 영입 확정',
     },
     {
       slotLabel: '외국인 투수',
@@ -756,6 +767,8 @@ function lookupPlayer2026War(
  */
 export function buildSeason2027Preview(options?: {
   livePlayers?: readonly FAPlayer[];
+  foreignRosters?: Record<TeamCode, ForeignPlayerSlot2027[]>;
+  liveForeignMeta?: Season2027PreviewReport['liveForeignMeta'];
   unsignedMode?: 'retain' | 'leave';
   iterations?: number;
   asOf?: string;
@@ -763,7 +776,8 @@ export function buildSeason2027Preview(options?: {
   const unsignedMode = options?.unsignedMode ?? 'retain';
   const iterations = Math.min(50000, Math.max(2000, options?.iterations ?? 20000));
   const faPlayers = options?.livePlayers ?? FA_2027;
-  const asOf = options?.asOf ?? FA_AS_OF;
+  const rostersByTeam = options?.foreignRosters ?? FOREIGN_ROSTERS_2027;
+  const asOf = options?.asOf ?? '2026-12-23';
 
   const snap2026 = getSeasonSnapshot(2026);
   if (!snap2026) {
@@ -950,7 +964,7 @@ export function buildSeason2027Preview(options?: {
     const projectedWins = round1(winSum[i] / iterations);
     const projectedLosses = round1(MODEL.seasonGames - projectedWins);
     const projectedWinRate = Number((projectedWins / MODEL.seasonGames).toFixed(3));
-    const foreignRoster = FOREIGN_ROSTERS_2027[t.code];
+    const foreignRoster = rostersByTeam[t.code];
     const foreignSignedCount = foreignRoster.filter((f) => f.status !== '아직 미정').length;
 
     return {
@@ -1019,6 +1033,7 @@ export function buildSeason2027Preview(options?: {
       totalForeignConfirmed,
       totalForeignSlots,
     },
+    liveForeignMeta: options?.liveForeignMeta,
     generatedAt: new Date().toISOString(),
   };
 }

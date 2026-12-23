@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { answerChatQuestion } from '@/lib/chat-engine';
+import { fetchLiveForeignRosters } from '@/lib/foreign-live';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +16,22 @@ export async function POST(req: NextRequest) {
     }
 
     const safeMessage = rawMessage.slice(0, 200);
-    const answer = answerChatQuestion(safeMessage, pathname);
+    const needsLiveForeign = /외국인|외인|용병|아시아쿼터|아쿼|미정|주전|뎁스|라인업|로테이션|로스터/.test(
+      safeMessage,
+    );
+
+    const liveForeign = needsLiveForeign
+      ? await Promise.race([
+          fetchLiveForeignRosters(false).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+        ])
+      : null;
+
+    const answer = answerChatQuestion(
+      safeMessage,
+      pathname,
+      liveForeign ? { rosters: liveForeign.rosters, asOf: liveForeign.asOf } : undefined,
+    );
 
     return NextResponse.json(
       { success: true, data: answer },
