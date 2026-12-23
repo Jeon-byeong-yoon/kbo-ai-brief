@@ -7,6 +7,7 @@ import {
 import {
   buildSeason2027Preview,
   FOREIGN_ROSTERS_2027,
+  type ForeignPlayerSlot2027,
   type Season2027PreviewReport,
 } from '@/lib/season-2027-preview';
 import { FA_2027, FA_2028_CANDIDATES, FA_AS_OF } from '@/lib/fa-market';
@@ -77,7 +78,18 @@ const TEAM_ALIASES: Array<[TeamCode, readonly string[]]> = [
 
 let cachedPreview2027: Season2027PreviewReport | null = null;
 
-function getPreview2027(): Season2027PreviewReport {
+function getPreview2027(
+  foreignRosters?: Record<TeamCode, ForeignPlayerSlot2027[]>,
+  asOf?: string,
+): Season2027PreviewReport {
+  if (foreignRosters) {
+    return buildSeason2027Preview({
+      iterations: 6000,
+      unsignedMode: 'retain',
+      foreignRosters,
+      asOf,
+    });
+  }
   if (!cachedPreview2027) {
     cachedPreview2027 = buildSeason2027Preview({ iterations: 10000, unsignedMode: 'retain' });
   }
@@ -189,8 +201,12 @@ function handleFaq(norm: string): ChatAnswer | null {
   return null;
 }
 
-function handleForeignRoster(norm: string, teamCode: TeamCode | null): ChatAnswer {
-  const preview = getPreview2027();
+function handleForeignRoster(
+  norm: string,
+  teamCode: TeamCode | null,
+  liveForeign?: { rosters: Record<TeamCode, ForeignPlayerSlot2027[]>; asOf?: string },
+): ChatAnswer {
+  const preview = getPreview2027(liveForeign?.rosters, liveForeign?.asOf);
 
   // "아직 미정" 슬롯 모아보기
   if (hasAny(norm, ['미정', '미확정', '안한', '안 한', '남은 자리', '빈 자리', '협상'])) {
@@ -289,11 +305,14 @@ function handleForeignRoster(norm: string, teamCode: TeamCode | null): ChatAnswe
   }
 
   // 전체 10개 구단 확정 현황 요약
+  const completedCount = preview.teams.filter((t) => t.foreignSignedCount === 4).length;
   return {
     intent: 'FOREIGN_ROSTER_2027',
     categoryLabel: `2027 외인 3+1 · ${preview.asOf} 기준`,
     title: '2027 10개 구단 외국인(3) + 아시아쿼터(1) 확정 현황',
-    summary: `총 40자리 중 ${preview.summary.totalForeignConfirmed}명이 확정되었고, 6개 구단(KIA·LG·삼성·SSG·롯데·키움)이 4/4 완료, 4개 구단(KT·한화·NC·두산)이 잔여 1–2자리를 조율 중입니다.`,
+    summary: `총 40자리 중 ${preview.summary.totalForeignConfirmed}명이 확정되었고, ${completedCount}개 구단이 4/4 완료, ${
+      10 - completedCount
+    }개 구단이 잔여 자리를 조율 중입니다.`,
     rows: preview.teams.map((t) => ({
       label: t.shortName,
       sublabel: t.foreignRoster.map((s) => s.name).join(' · '),
@@ -306,9 +325,13 @@ function handleForeignRoster(norm: string, teamCode: TeamCode | null): ChatAnswe
   };
 }
 
-function handleTeamDepthChart(norm: string, teamCode: TeamCode | null): ChatAnswer {
+function handleTeamDepthChart(
+  norm: string,
+  teamCode: TeamCode | null,
+  liveForeign?: { rosters: Record<TeamCode, ForeignPlayerSlot2027[]>; asOf?: string },
+): ChatAnswer {
   const code = teamCode ?? 'LG';
-  const chart = buildTeamDepthChart2027(code);
+  const chart = buildTeamDepthChart2027(code, liveForeign?.rosters[code], liveForeign?.asOf);
 
   // 투수 로테이션 / 불펜 질문
   if (hasAny(norm, ['선발', '로테이션', '불펜', '마무리', '투수진'])) {
@@ -1210,7 +1233,11 @@ function buildFallbackAnswer(query: string, pathname?: string): ChatAnswer {
  * 완전 무료 내장 KBO 챗봇 엔진.
  * 외부 API 호출 없이 앱 내장 스냅샷과 도메인 엔진만 조회해 100% 검증된 데이터로 답변한다.
  */
-export function answerChatQuestion(rawMessage: string, pathname?: string): ChatAnswer {
+export function answerChatQuestion(
+  rawMessage: string,
+  pathname?: string,
+  liveForeign?: { rosters: Record<TeamCode, ForeignPlayerSlot2027[]>; asOf?: string },
+): ChatAnswer {
   const message = rawMessage.trim();
   if (!message) {
     return buildFallbackAnswer('', pathname);
@@ -1227,7 +1254,7 @@ export function answerChatQuestion(rawMessage: string, pathname?: string): ChatA
 
   // 2) 외국인 3명 + 아시아쿼터 1명
   if (hasAny(norm, ['외국인', '외인', '용병', '아시아쿼터', '아쿼', '미정'])) {
-    return handleForeignRoster(norm, teamCode);
+    return handleForeignRoster(norm, teamCode, liveForeign);
   }
 
   // 2-b) 2027 구단별 주전 라인업 · 선발 로테이션 · 후보 명단 (Depth Chart)
@@ -1245,7 +1272,7 @@ export function answerChatQuestion(rawMessage: string, pathname?: string): ChatA
       '마무리 투수',
     ])
   ) {
-    return handleTeamDepthChart(norm, teamCode);
+    return handleTeamDepthChart(norm, teamCode, liveForeign);
   }
 
   // 3) 투수 구종 · 구속 스카우팅

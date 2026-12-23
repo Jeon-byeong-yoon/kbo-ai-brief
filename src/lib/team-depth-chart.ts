@@ -115,10 +115,11 @@ const DEPARTED_FOREIGN_2026 = new Set<string>([
 const NEW_FOREIGN_HITTER_POSITION: Record<string, '1루수' | '외야수'> = {
   '리스 하인즈': '외야수',
   '에드워드 줄리엔': '1루수',
+  '스튜어트 페어차일드': '외야수',
+  '타일러 록클리어': '1루수',
 };
 
 const PENDING_FOREIGN_HITTER_POSITION: Partial<Record<TeamCode, '1루수' | '외야수'>> = {
-  HANWHA: '외야수',
   DOOSAN: '1루수',
 };
 
@@ -183,14 +184,18 @@ function hitterPriorityScore(item: DepthPlayerItem, games2026: number): number {
 /**
  * 2027 시즌 특정 구단의 예상 주전 라인업 · 선발 로테이션 · 필승조/마무리 · 주전급 후보 명단(Depth Chart)을 생성한다.
  */
-export function buildTeamDepthChart2027(teamCode: TeamCode): TeamDepthChart2027 {
+export function buildTeamDepthChart2027(
+  teamCode: TeamCode,
+  foreignRosterOverride?: ForeignPlayerSlot2027[],
+  asOfOverride?: string,
+): TeamDepthChart2027 {
   const snap = getSeasonSnapshot(2026);
   if (!snap) {
     throw new Error('2026 season snapshot is unavailable');
   }
 
   const asset = TEAM_ASSETS[teamCode];
-  const foreignRoster = FOREIGN_ROSTERS_2027[teamCode];
+  const foreignRoster = foreignRosterOverride ?? FOREIGN_ROSTERS_2027[teamCode];
 
   // 미계약 내부 FA 이름 집합
   const unsignedOwnFaNames = new Set(
@@ -649,7 +654,7 @@ export function buildTeamDepthChart2027(teamCode: TeamCode): TeamDepthChart2027 
     teamCode,
     teamName: asset.name,
     shortName: asset.shortName,
-    asOf: FA_AS_OF,
+    asOf: asOfOverride ?? '2026-12-23',
     hitters,
     rotation,
     rotationBackups,

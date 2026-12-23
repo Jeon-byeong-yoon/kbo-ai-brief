@@ -86,6 +86,26 @@ export interface HistoricalFAArchive {
 export const HISTORICAL_MEGA_CONTRACTS: readonly HistoricalMegaContractSeed[] = [
   // 2026
   {
+    id: 'kimjw-2026-nc',
+    playerId: '51907',
+    name: '김주원',
+    playerType: 'HITTER',
+    position: '유격수',
+    contractType: 'NON_FA',
+    moveType: '잔류',
+    fromTeam: 'NC',
+    toTeam: 'NC',
+    signedDate: '2026-12',
+    startYear: 2027,
+    endYear: 2036,
+    totalYears: 10,
+    yearsLabel: '10년',
+    totalEok: 310,
+    isRecordAtSigning: true,
+    highlight:
+      'KBO 역대 단일 계약 최고액(310억) 신기록 (연봉 252억·옵션 58억 · 2027–2028 종료 후 MLB 포스팅 도전 보장)',
+  },
+  {
     id: 'koo-2026-ssg',
     playerId: '62404',
     name: '구자욱',
@@ -102,7 +122,7 @@ export const HISTORICAL_MEGA_CONTRACTS: readonly HistoricalMegaContractSeed[] = 
     yearsLabel: '8년',
     totalEok: 308,
     isRecordAtSigning: true,
-    highlight: 'KBO 역대 최고 총액(308억) 신기록 (계약금 150억·연봉 129억·옵션 29억)',
+    highlight: 'FA 역대 최고 총액(308억) 기록 (계약금 150억·연봉 129억·옵션 29억)',
   },
   {
     id: 'wonti-2026-samsung',
@@ -871,7 +891,18 @@ export const FA_INFLATION_TIMELINE: readonly InflationMilestone[] = [
     totalEok: 308,
     yearsLabel: '8년',
     contractType: 'FA',
-    note: '역대 최고 총액·연평균 38.5억',
+    note: 'FA 역대 최고 총액 (308억)',
+  },
+  {
+    year: 2026,
+    signedDate: '2026-12',
+    playerName: '김주원',
+    playerId: '51907',
+    teamCode: 'NC',
+    totalEok: 310,
+    yearsLabel: '10년',
+    contractType: 'NON_FA',
+    note: '단일 계약 역대 최고액 310억 (비FA 10년)',
   },
 ];
 
@@ -886,6 +917,14 @@ export const CUMULATIVE_MONEY_LEADERS: readonly CumulativeMoneyLeader[] = [
   },
   {
     rank: 2,
+    playerId: '51907',
+    name: '김주원',
+    latestTeam: 'NC',
+    totalEok: 310,
+    breakdown: '2026 NC 비FA 다년 10년 310억 (단일 최고액)',
+  },
+  {
+    rank: 3,
     playerId: '69737',
     name: '노시환',
     latestTeam: 'HANWHA',
@@ -893,7 +932,7 @@ export const CUMULATIVE_MONEY_LEADERS: readonly CumulativeMoneyLeader[] = [
     breakdown: '2026 한화 비FA 다년 11년 307억',
   },
   {
-    rank: 3,
+    rank: 4,
     playerId: '75847',
     name: '최정',
     latestTeam: 'SSG',
@@ -901,20 +940,12 @@ export const CUMULATIVE_MONEY_LEADERS: readonly CumulativeMoneyLeader[] = [
     breakdown: '2014 86억 + 2018 106억 + 2024 110억 (FA 3회)',
   },
   {
-    rank: 4,
+    rank: 5,
     playerId: '76232',
     name: '양의지',
     latestTeam: 'DOOSAN',
     totalEok: 290,
     breakdown: '2018 NC 125억 + 2022 두산 152억 등 누적',
-  },
-  {
-    rank: 5,
-    playerId: '77829',
-    name: '김광현',
-    latestTeam: 'SSG',
-    totalEok: 257,
-    breakdown: '2016 SK FA 85억 + 2022 SSG 비FA 151억 등',
   },
 ];
 

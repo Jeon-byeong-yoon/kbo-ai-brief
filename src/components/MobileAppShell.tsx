@@ -25,7 +25,7 @@ const MORE_LINKS = [
   { href: '/records?year=2026&tab=GOLDEN_GLOVE', title: '골든글러브 · MVP 레이스', subtitle: '8개 부문 야구장 다이아몬드 포메이션' },
   { href: '/records?year=2026&tab=LEAGUE_TRENDS', title: 'KBO 시대 변천사 (2008–2026)', subtitle: '타고투저 · 공인구 · ABS 전후 분석' },
   { href: '/records?year=2026&tab=ALL_TIME', title: 'KBO 통산 Top 20 & 대기록', subtitle: '현역 200승 · 550홈런 카운트다운' },
-  { href: '/fa?tab=history', title: '역대 대형 FA · 다년계약', subtitle: '구자욱 308억 등 100억 클럽 & WAR 가성비' },
+  { href: '/fa?tab=history', title: '역대 대형 FA · 다년계약', subtitle: '김주원 310억 · 구자욱 308억 등 100억 클럽 & WAR 가성비' },
 ] as const;
 
 function TabIcon({ name, active }: { name: 'home' | 'records' | 'postseason' | 'fa' | 'more'; active: boolean }) {
