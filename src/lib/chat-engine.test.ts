@@ -3,7 +3,17 @@ import { answerChatQuestion } from './chat-engine';
 import { getContextualSuggestions } from './chat-faq';
 
 describe('free built-in KBO chat engine (12 intents + honest fallback)', () => {
-  it('answers app FAQ questions (PWA install & WAR source)', () => {
+  it('answers app FAQ questions (feature tour, PWA install & WAR source)', () => {
+    const tour = answerChatQuestion('이 앱 어떤 기능들이 있어?');
+    expect(tour.intent).toBe('APP_FAQ');
+    expect(tour.title).toContain('주요 기능');
+    expect(tour.rows).toHaveLength(6);
+    expect(tour.links.length).toBeGreaterThanOrEqual(4);
+
+    const newbie = answerChatQuestion('처음 왔는데 뭐 할 수 있어?');
+    expect(newbie.intent).toBe('APP_FAQ');
+    expect(newbie.title).toContain('주요 기능');
+
     const pwa = answerChatQuestion('휴대폰 앱 어떻게 설치해?');
     expect(pwa.intent).toBe('APP_FAQ');
     expect(pwa.title).toContain('PWA');

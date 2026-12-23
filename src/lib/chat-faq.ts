@@ -17,6 +17,77 @@ export interface ChatFaqEntry {
 
 export const CHAT_FAQ_ENTRIES: readonly ChatFaqEntry[] = [
   {
+    id: 'app-features',
+    keywords: [
+      '어떤 기능',
+      '무슨 기능',
+      '기능이 있',
+      '기능 알려',
+      '기능 설명',
+      '기능 소개',
+      '기능 한눈에',
+      '뭐 할 수',
+      '뭘 할 수',
+      '뭐가 있',
+      '처음',
+      '가이드',
+      '사용법',
+      '메뉴 설명',
+      '메뉴 안내',
+      '뭐하는',
+      '어떤 앱',
+    ],
+    title: 'KBO AI Brief 주요 기능 한눈에 보기',
+    summary:
+      '2008–2026 공식 기록부터 2027 순위 예측·외인 3+1·주전 뎁스 차트·실시간 FA 시장까지 한곳에서 보는 야구 데이터 웹앱입니다. 궁금한 메뉴를 눌러 바로 이동해 보세요!',
+    rows: [
+      {
+        label: '홈 대시보드',
+        sublabel: '실시간 경기 스코어 · 월별 일정 · 순위표/매직넘버 · MY 팀 고정',
+        value: '/',
+      },
+      {
+        label: '2027 순위 예측 · 외인 3+1',
+        sublabel: '스토브리그 WAR 반영 20,000회 시뮬 · 구단별 외인 3+1 실시간 감지',
+        value: '/predictions',
+      },
+      {
+        label: '구단 분석 · 2027 뎁스 차트',
+        sublabel: '2027 예상 주전·후보 명단 · 19년 역사 · 베스트 10 · 역대 팀 WAR 100시즌',
+        value: '/teams',
+      },
+      {
+        label: 'FA 시장 · 역대 대형 계약',
+        sublabel: '실시간 FA 자동 감지 · 단장 시뮬레이터 · 김주원 310억 등 역대 100억 클럽',
+        value: '/fa',
+      },
+      {
+        label: '기록실 · 통산 랭킹',
+        sublabel: '2008–2026 타이틀 홀더 · 골든글러브 · 시대 변천사 · 통산 Top 20 & 대기록',
+        value: '/records',
+      },
+      {
+        label: '포스트시즌 · 선수 비교',
+        sublabel: '12개년 사다리 대진표 · 왕조 드림 매치 · ERA+/OPS+ & 투수 203명 구종 비교',
+        value: '/postseason',
+      },
+    ],
+    links: [
+      { label: '2027 순위·외인 3+1 →', href: '/predictions' },
+      { label: '구단 뎁스 차트 →', href: '/teams/LG#depth-chart' },
+      { label: 'FA 시장 →', href: '/fa' },
+      { label: '기록실 →', href: '/records' },
+      { label: '포스트시즌 →', href: '/postseason' },
+      { label: '선수 비교 →', href: '/compare' },
+    ],
+    followUps: [
+      '휴대폰 앱 어떻게 설치해?',
+      '2027 우승 확률 Top 5',
+      '외국인 아직 미정인 팀 모아줘',
+      '역대 최고액 FA Top 5',
+    ],
+  },
+  {
     id: 'pwa-install',
     keywords: [
       '앱 설치',
@@ -213,9 +284,9 @@ export function getContextualSuggestions(pathname?: string): string[] {
   }
 
   return [
+    '이 앱 어떤 기능들이 있어?',
     '2027 우승 확률 1위 팀은?',
     '외국인 아직 미정인 팀 모아줘',
-    '역대 팀 WAR 1위 누구야?',
     '휴대폰 앱 어떻게 설치해?',
   ];
 }
