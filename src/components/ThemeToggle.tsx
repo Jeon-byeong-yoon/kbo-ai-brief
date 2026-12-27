@@ -51,7 +51,9 @@ export const ThemeToggle: React.FC = () => {
         aria-label={label}
         aria-pressed={active}
         className={`flex h-7 w-8 items-center justify-center rounded-chip transition-colors ${
-          active ? 'bg-thumb text-fg shadow-thumb' : 'text-fg3 hover:text-fg2'
+          active
+            ? 'bg-white text-[#002561] shadow-sm'
+            : 'text-white/75 hover:bg-white/10 hover:text-white'
         }`}
       >
         {icon}
@@ -60,7 +62,11 @@ export const ThemeToggle: React.FC = () => {
   };
 
   return (
-    <div className="flex gap-0.5 rounded-control bg-track p-[3px]" role="group" aria-label="화면 테마">
+    <div
+      className="flex gap-0.5 rounded-control border border-white/20 bg-white/10 p-[3px]"
+      role="group"
+      aria-label="화면 테마"
+    >
       {button('light', '라이트 모드', <SunIcon />)}
       {button('dark', '다크 모드', <MoonIcon />)}
     </div>

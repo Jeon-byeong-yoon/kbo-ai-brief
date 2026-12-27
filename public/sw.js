@@ -1,5 +1,9 @@
-const CACHE_NAME = 'kbo-brief-pwa-v2';
-const STATIC_ASSETS = ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const CACHE_NAME = 'kbo-brief-pwa-v3';
+const STATIC_ASSETS = [
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

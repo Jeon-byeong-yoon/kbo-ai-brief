@@ -188,7 +188,7 @@ export const MobileAppShell: React.FC = () => {
           <div className="flex min-w-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon-192.png"
+              src="/icons/icon-192.png?v=2"
               alt="KBO Brief 앱 아이콘"
               className="h-9 w-9 shrink-0 rounded-[9px]"
             />
@@ -348,7 +348,7 @@ export const MobileAppShell: React.FC = () => {
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/icons/icon-192.png"
+                src="/icons/icon-192.png?v=2"
                 alt="KBO Brief"
                 className="h-12 w-12 rounded-[12px]"
               />

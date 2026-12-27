@@ -216,22 +216,13 @@ export const ChatAssistant: React.FC = () => {
           {/* 헤더 */}
           <header className="flex items-center justify-between gap-2 border-b border-hair px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M5.5 7.5c2.2 2 2.2 7 0 9" />
-                  <path d="M18.5 7.5c-2.2 2-2.2 7 0 9" />
-                </svg>
-              </span>
+              <img
+                src="/icons/icon-192.png?v=2"
+                alt="KBO 도우미 로고"
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 rounded-chip object-cover ring-1 ring-line"
+              />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h2 className="truncate text-[14px] font-bold tracking-[-0.02em] text-fg">

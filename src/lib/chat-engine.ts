@@ -225,11 +225,17 @@ function handleForeignRoster(
       }
     }
 
+    const pendingTeamCount = new Set(
+      preview.teams
+        .filter((t) => t.foreignRoster.some((s) => s.status === '아직 미정'))
+        .map((t) => t.teamCode),
+    ).size;
+
     return {
       intent: 'FOREIGN_ROSTER_2027',
       categoryLabel: `2027 외인 3+1 · ${preview.asOf} 기준`,
       title: `2027 외국인 아직 미정 슬롯 (${pendingRows.length}자리)`,
-      summary: `전체 40자리 중 ${preview.summary.totalForeignConfirmed}명이 확정되었고, 4개 구단 총 ${pendingRows.length}자리가 아직 미정입니다. 아시아쿼터는 10개 구단 전원 투수로 확정되었습니다.`,
+      summary: `전체 40자리 중 ${preview.summary.totalForeignConfirmed}명이 확정되었고, ${pendingTeamCount}개 구단 총 ${pendingRows.length}자리가 아직 미정입니다. 아시아쿼터는 10개 구단 전원 투수로 확정되었습니다.`,
       metrics: [
         { label: '확정 현황', value: `${preview.summary.totalForeignConfirmed} / 40명`, tone: 'accent' },
         { label: '미정 자리', value: `${pendingRows.length}자리`, tone: 'amber' },

@@ -9,6 +9,7 @@ import {
 } from '@/lib/team-history';
 import { TEAM_ASSETS, TeamCode } from '@/lib/team-assets';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { BallparkFieldSvg } from '@/components/ui/BallparkFieldSvg';
 import { TeamWarSection } from '@/components/teams/TeamWarSection';
 
 const FIELD_COORDS: Record<FranchiseSlotId, { left: string; top: string }> = {
@@ -393,42 +394,10 @@ export const TeamHistorySection: React.FC<{
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* 좌측 7칸: 야구장 다이아몬드 포메이션 */}
+            {/* 좌측 7칸: 야구장 다이아몬드 포메이션 (실제 그라운드 색 적용) */}
             <div className="rounded-control border border-line bg-surface2/30 p-3.5 lg:col-span-7">
-              <div className="relative mx-auto aspect-[4/3.5] w-full max-w-[600px] overflow-hidden rounded-card border border-line bg-surface shadow-inner">
-                <svg
-                  viewBox="0 0 600 520"
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <radialGradient id="franchiseFieldGlow" cx="50%" cy="84%" r="75%">
-                      <stop offset="0%" stopColor="rgb(var(--c-accent) / 0.14)" />
-                      <stop offset="65%" stopColor="rgb(var(--c-accent) / 0.05)" />
-                      <stop offset="100%" stopColor="rgb(var(--c-accent) / 0.01)" />
-                    </radialGradient>
-                  </defs>
-                  <path
-                    d="M 300 445 L 45 190 A 350 350 0 0 1 555 190 Z"
-                    fill="url(#franchiseFieldGlow)"
-                    stroke="rgb(var(--c-accent) / 0.28)"
-                    strokeWidth="2"
-                  />
-                  <polygon
-                    points="300,220 425,332 300,445 175,332"
-                    fill="rgb(var(--c-accent) / 0.07)"
-                    stroke="rgb(var(--c-accent) / 0.42)"
-                    strokeWidth="2"
-                  />
-                  <circle
-                    cx="300"
-                    cy="332"
-                    r="16"
-                    fill="rgb(var(--c-accent) / 0.14)"
-                    stroke="rgb(var(--c-accent) / 0.45)"
-                    strokeWidth="1.5"
-                  />
-                </svg>
+              <div className="ballpark-stage relative mx-auto aspect-[4/3.5] w-full max-w-[600px] overflow-hidden rounded-card border border-line">
+                <BallparkFieldSvg />
 
                 {data.bestTen.map((slot) => {
                   const coords = FIELD_COORDS[slot.slotId];
@@ -441,8 +410,8 @@ export const TeamHistorySection: React.FC<{
                       style={{ left: coords.left, top: coords.top }}
                       className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-control border px-2.5 py-1.5 text-left transition-all ${
                         isSelected
-                          ? 'z-20 scale-105 border-accent bg-surface shadow-card ring-2 ring-accent/25'
-                          : 'z-10 border-line bg-surface/95 shadow-sm hover:z-20 hover:border-accent/50'
+                          ? 'z-20 scale-105 border-kbo-gold bg-surface shadow-pop ring-2 ring-kbo-gold/40'
+                          : 'z-10 border-line/80 bg-surface/95 shadow-md hover:z-20 hover:border-kbo-gold/70'
                       }`}
                     >
                       <div className="flex items-center gap-1.5">

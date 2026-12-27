@@ -188,7 +188,7 @@ export const Season2027Preview: React.FC<{
       </section>
 
       {/* 2027 예상 순위 & 우승 확률 표 */}
-      <section className="min-w-0 overflow-hidden rounded-card border border-line bg-surface px-4 pb-4 pt-4 shadow-card sm:px-5">
+      <section className="min-w-0 overflow-hidden rounded-card border border-line border-t-[3px] border-t-kbo-navy bg-surface px-4 pb-4 pt-4 shadow-card sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
           <div>
             <h2 className="text-[15.5px] font-bold tracking-[-0.025em] text-fg">
@@ -320,13 +320,15 @@ export const Season2027Preview: React.FC<{
 
                       <td className="border-t border-hair py-2.5 pl-2 pr-2">
                         <div className="flex items-center gap-2">
-                          <div className="h-[16px] flex-1 overflow-hidden rounded-chip bg-surface2">
+                          <div className="h-[14px] flex-1 overflow-hidden rounded-full bg-surface2">
                             <div
-                              className="h-full rounded-chip bg-accent"
+                              className={`h-full rounded-full ${
+                                idx === 0 ? 'bg-kbo-red' : 'bg-accent'
+                              }`}
                               style={{ width: `${barWidth}%` }}
                             />
                           </div>
-                          <span className="tnum w-11 text-right text-[12px] font-bold text-fg">
+                          <span className="scoreboard-num w-11 text-right text-[15px] font-bold text-fg">
                             {pct(team.championshipOdds)}%
                           </span>
                         </div>
@@ -347,8 +349,8 @@ export const Season2027Preview: React.FC<{
 
                     {isCutlineAfter && (
                       <tr>
-                        <td colSpan={10} className="border-t border-dashed border-accent/50 py-1 text-center">
-                          <span className="text-[10.5px] font-semibold text-accent">
+                        <td colSpan={10} className="border-t border-dashed border-kbo-red/60 py-1 text-center">
+                          <span className="text-[10.5px] font-bold text-kbo-red">
                             ▲ 5위 가을야구(포스트시즌) 진출 컷라인 ▲
                           </span>
                         </td>

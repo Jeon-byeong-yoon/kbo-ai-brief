@@ -4,62 +4,97 @@
 
 /*
  * 색은 여기서 한 번만 정의한다.
- * 컴포넌트는 Tailwind 시맨틱 클래스(bg-surface, text-fg2 ...)만 쓰고,
- * 라이트/다크 분기는 이 파일의 변수 교체로만 일어난다.
+ * KBO 공식 CI (KBO Navy #002561 · KBO Red #D61F2C · KBO Gold #B89549) 기반
+ * 세이버메트릭스 데이터 저널 팔레트 + 실제 야구장 그라운드(낮 경기/야간 경기) 토큰.
  */
 :root {
-  --c-bg: 246 247 249;
+  --c-bg: 244 245 247;
   --c-surface: 255 255 255;
-  --c-surface-2: 241 243 245;
-  --c-track: 237 239 242;
+  --c-surface-2: 238 241 246;
+  --c-track: 232 236 242;
   --c-thumb: 255 255 255;
-  --c-border: 230 232 235;
-  --c-hair: 240 241 243;
+  --c-border: 220 225 232;
+  --c-hair: 234 239 245;
 
-  --c-fg: 22 24 27;
-  --c-fg-2: 90 96 105;
-  --c-fg-3: 144 150 158;
+  --c-fg: 15 23 36;
+  --c-fg-2: 75 85 101;
+  --c-fg-3: 122 133 151;
 
-  --c-accent: 31 95 224;
-  --c-accent-soft: 237 242 254;
+  /* KBO 공식 CI 브랜드 컬러 */
+  --c-kbo-navy: 0 37 97;
+  --c-kbo-navy-deep: 0 26 69;
+  --c-kbo-red: 214 31 44;
+  --c-kbo-gold: 184 149 73;
+  --c-kbo-gold-soft: 251 246 234;
 
-  --c-live: 229 72 77;
-  --c-live-soft: 253 237 237;
-  --c-win: 14 159 110;
-  --c-win-soft: 233 247 241;
-  --c-lose: 229 72 77;
-  --c-lose-soft: 253 237 237;
+  --c-accent: 20 73 158;
+  --c-accent-soft: 233 240 251;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 20px -12px rgb(16 24 40 / 0.14);
-  --shadow-thumb: 0 1px 3px rgb(16 24 40 / 0.14), 0 1px 1px rgb(16 24 40 / 0.04);
-  --shadow-pop: 0 4px 6px -2px rgb(16 24 40 / 0.03), 0 12px 32px -8px rgb(16 24 40 / 0.18);
+  --c-live: 214 31 44;
+  --c-live-soft: 252 235 236;
+  --c-win: 15 123 83;
+  --c-win-soft: 231 246 239;
+  --c-lose: 214 31 44;
+  --c-lose-soft: 252 235 236;
+
+  /* 실제 야구장 그라운드 (낮 경기: 천연 잔디 줄무늬 + 내야 클레이 흙) */
+  --field-bg: #1f4e30;
+  --grass-a: #2e6f40;
+  --grass-b: #286339;
+  --infield-grass: #337a47;
+  --dirt: #c4956a;
+  --dirt-dark: #ae7e53;
+  --warning-track: #a8764c;
+  --chalk: rgba(255, 255, 255, 0.88);
+  --field-fence: rgba(255, 255, 255, 0.35);
+
+  --shadow-card: 0 1px 2px rgb(0 26 69 / 0.05), 0 8px 22px -14px rgb(0 26 69 / 0.16);
+  --shadow-thumb: 0 1px 3px rgb(0 26 69 / 0.16), 0 1px 1px rgb(0 26 69 / 0.05);
+  --shadow-pop: 0 4px 6px -2px rgb(0 26 69 / 0.04), 0 14px 34px -8px rgb(0 26 69 / 0.22);
 
   color-scheme: light;
 }
 
-/* 명시적으로 다크를 고른 경우 */
+/* 명시적으로 다크를 고른 경우 (야간 경기 볼파크 네이비 차콜) */
 :root[data-theme='dark'] {
-  --c-bg: 12 13 15;
-  --c-surface: 22 24 27;
-  --c-surface-2: 30 33 38;
-  --c-track: 32 36 41;
-  --c-thumb: 49 54 61;
-  --c-border: 39 42 47;
-  --c-hair: 34 37 40;
+  --c-bg: 11 15 23;
+  --c-surface: 18 24 36;
+  --c-surface-2: 26 34 51;
+  --c-track: 28 38 56;
+  --c-thumb: 45 59 84;
+  --c-border: 37 48 70;
+  --c-hair: 30 39 56;
 
-  --c-fg: 241 242 244;
-  --c-fg-2: 156 162 170;
-  --c-fg-3: 113 119 127;
+  --c-fg: 241 244 249;
+  --c-fg-2: 159 170 192;
+  --c-fg-3: 110 123 148;
 
-  --c-accent: 106 155 255;
-  --c-accent-soft: 23 36 57;
+  --c-kbo-navy: 10 34 78;
+  --c-kbo-navy-deep: 7 23 56;
+  --c-kbo-red: 255 92 103;
+  --c-kbo-gold: 217 182 100;
+  --c-kbo-gold-soft: 42 36 22;
 
-  --c-live: 255 107 111;
-  --c-live-soft: 42 22 24;
-  --c-win: 63 201 142;
-  --c-win-soft: 18 38 31;
-  --c-lose: 255 107 111;
-  --c-lose-soft: 42 22 24;
+  --c-accent: 91 150 247;
+  --c-accent-soft: 20 38 68;
+
+  --c-live: 255 92 103;
+  --c-live-soft: 46 21 26;
+  --c-win: 60 208 150;
+  --c-win-soft: 16 42 33;
+  --c-lose: 255 92 103;
+  --c-lose-soft: 46 21 26;
+
+  /* 실제 야구장 그라운드 (야간 경기: 눈부심 없는 깊은 잔디 & 따뜻한 어두운 흙) */
+  --field-bg: #122e1d;
+  --grass-a: #1d4b2c;
+  --grass-b: #184025;
+  --infield-grass: #215432;
+  --dirt: #8b6443;
+  --dirt-dark: #755235;
+  --warning-track: #6e4d33;
+  --chalk: rgba(241, 244, 249, 0.78);
+  --field-fence: rgba(241, 244, 249, 0.25);
 
   /* 다크에서는 그림자 대신 배경 단차(base/elevated)로 층을 만든다 */
   --shadow-card: none;
@@ -72,27 +107,43 @@
 /* 아무것도 고르지 않았으면 시스템 설정을 따른다 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-bg: 12 13 15;
-    --c-surface: 22 24 27;
-    --c-surface-2: 30 33 38;
-    --c-track: 32 36 41;
-    --c-thumb: 49 54 61;
-    --c-border: 39 42 47;
-    --c-hair: 34 37 40;
+    --c-bg: 11 15 23;
+    --c-surface: 18 24 36;
+    --c-surface-2: 26 34 51;
+    --c-track: 28 38 56;
+    --c-thumb: 45 59 84;
+    --c-border: 37 48 70;
+    --c-hair: 30 39 56;
 
-    --c-fg: 241 242 244;
-    --c-fg-2: 156 162 170;
-    --c-fg-3: 113 119 127;
+    --c-fg: 241 244 249;
+    --c-fg-2: 159 170 192;
+    --c-fg-3: 110 123 148;
 
-    --c-accent: 106 155 255;
-    --c-accent-soft: 23 36 57;
+    --c-kbo-navy: 10 34 78;
+    --c-kbo-navy-deep: 7 23 56;
+    --c-kbo-red: 255 92 103;
+    --c-kbo-gold: 217 182 100;
+    --c-kbo-gold-soft: 42 36 22;
 
-    --c-live: 255 107 111;
-    --c-live-soft: 42 22 24;
-    --c-win: 63 201 142;
-    --c-win-soft: 18 38 31;
-    --c-lose: 255 107 111;
-    --c-lose-soft: 42 22 24;
+    --c-accent: 91 150 247;
+    --c-accent-soft: 20 38 68;
+
+    --c-live: 255 92 103;
+    --c-live-soft: 46 21 26;
+    --c-win: 60 208 150;
+    --c-win-soft: 16 42 33;
+    --c-lose: 255 92 103;
+    --c-lose-soft: 46 21 26;
+
+    --field-bg: #122e1d;
+    --grass-a: #1d4b2c;
+    --grass-b: #184025;
+    --infield-grass: #215432;
+    --dirt: #8b6443;
+    --dirt-dark: #755235;
+    --warning-track: #6e4d33;
+    --chalk: rgba(241, 244, 249, 0.78);
+    --field-fence: rgba(241, 244, 249, 0.25);
 
     --shadow-card: none;
     --shadow-thumb: 0 1px 3px rgb(0 0 0 / 0.5);
@@ -137,6 +188,17 @@
 @layer utilities {
   .tnum {
     font-variant-numeric: tabular-nums;
+  }
+
+  .scoreboard-num {
+    font-family: var(--font-barlow-condensed), -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .ballpark-stage {
+    background-color: var(--field-bg);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.28);
   }
 
   .custom-scrollbar::-webkit-scrollbar {

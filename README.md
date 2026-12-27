@@ -1,10 +1,14 @@
-# KBO AI Brief
+<p align="center">
+  <img src="public/icons/icon-512.png" width="96" height="96" alt="KBO Brief 로고" />
+</p>
+
+<h1 align="center">KBO Brief</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16.2-black?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 16" />
-  <img src="https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Next.js-16.2-002561?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19-14499E?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0F7B53?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/Vitest-137_Tests-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest 137 Tests" />
 </p>
 
@@ -181,7 +185,7 @@ KBO 리그의 경기 일정과 실시간 스코어, 팀 순위와 선수 기록,
 ### 17. 단일 코드베이스 모바일 앱(PWA) — 하단 5탭 내비게이션 · 홈 화면 풀스크린 설치
 
 <p align="center">
-  <img src="docs/screenshots/17-mobile-pwa-app.png" width="320" alt="KBO AI Brief 모바일 앱(PWA) 화면" />
+  <img src="docs/screenshots/17-mobile-pwa-app.png" width="320" alt="KBO Brief 모바일 앱(PWA) 화면" />
 </p>
 
 - **하나의 코드베이스로 PC 웹 & 모바일 앱 동시 지원**: 데스크톱(`>= 1024px`)은 기존 상단 웹 내비게이션을 그대로 유지하고, 모바일(`< 1024px`)에서는 **하단 고정 5탭 바(`홈 · 기록실 · 포스트시즌 · FA 시장 · 더보기`)**와 `더보기` 바텀 시트(구단별 19년 역사·우승 확률·선수 비교·골든글러브·시대 변천사·통산 Top 20·역대 대형 FA 바로가기)로 자동 전환됩니다.
@@ -283,7 +287,7 @@ KBO 리그의 경기 일정과 실시간 스코어, 팀 순위와 선수 기록,
 
 ## 디자인
 
-애플 HIG 와 토스를 레퍼런스로 삼은 밝고 정돈된 화면입니다. 색은 `src/app/globals.css` 에 CSS 변수로 한 번만 정의하고 컴포넌트는 시맨틱 클래스(`bg-surface`, `text-fg2`)만 쓰므로 모드별 분기 코드가 없습니다. 구단 엠블럼은 `src/lib/team-assets.ts` 한 곳에서 관리하고, 파일이 없으면 구단 상징색 배지로 자동으로 떨어집니다.
+**KBO 공식 CI(KBO Navy `#002561` · KBO Red `#D61F2C` · KBO Gold `#B89549`)** 와 **Baseball Savant · FanGraphs** 데이터 저널 톤을 레퍼런스로 삼아, 눈이 편안하고 무게감 있는 라이트(낮 경기) · 다크(야간 경기) 2모드 화면으로 설계했습니다. 구단 역대 베스트 10과 골든글러브 야구장 포메이션에는 실제 외야 사선 줄무늬 천연 잔디 · 클레이 워닝트랙 · 내야 흙 · 흰 석회 파울라인 그라운드를 SVG로 적용했습니다. 색은 `src/app/globals.css` 에 CSS 변수로 한 번만 정의하고 컴포넌트는 시맨틱 클래스(`bg-surface`, `text-fg2`, `bg-kbo-navy`)만 씁니다. 구단 엠블럼은 `src/lib/team-assets.ts` 한 곳에서 관리하고, 파일이 없으면 구단 상징색 배지로 자동으로 떨어집니다.
 
 토큰 표, 크기 규칙, 엠블럼 교체 절차는 **[docs/DESIGN.md](docs/DESIGN.md)** 에, 에셋 출처와 라이선스는 **[public/teams/README.md](public/teams/README.md)** 에 있습니다.
 
