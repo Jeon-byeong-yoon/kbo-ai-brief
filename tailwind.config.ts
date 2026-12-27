@@ -30,6 +30,12 @@ const config: Config = {
         accent: token('--c-accent'),
         'accent-soft': token('--c-accent-soft'),
 
+        'kbo-navy': token('--c-kbo-navy'),
+        'kbo-navy-deep': token('--c-kbo-navy-deep'),
+        'kbo-red': token('--c-kbo-red'),
+        'kbo-gold': token('--c-kbo-gold'),
+        'kbo-gold-soft': token('--c-kbo-gold-soft'),
+
         live: token('--c-live'),
         'live-soft': token('--c-live-soft'),
         win: token('--c-win'),
@@ -49,6 +55,12 @@ const config: Config = {
           'Pretendard',
           'Segoe UI',
           'system-ui',
+          'sans-serif',
+        ],
+        num: [
+          'var(--font-barlow-condensed)',
+          '-apple-system',
+          'BlinkMacSystemFont',
           'sans-serif',
         ],
       },

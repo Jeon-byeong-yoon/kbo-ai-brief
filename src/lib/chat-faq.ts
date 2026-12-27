@@ -37,7 +37,7 @@ export const CHAT_FAQ_ENTRIES: readonly ChatFaqEntry[] = [
       '뭐하는',
       '어떤 앱',
     ],
-    title: 'KBO AI Brief 주요 기능 한눈에 보기',
+    title: 'KBO Brief 주요 기능 한눈에 보기',
     summary:
       '2008–2026 공식 기록부터 2027 순위 예측·외인 3+1·주전 뎁스 차트·실시간 FA 시장까지 한곳에서 보는 야구 데이터 웹앱입니다. 궁금한 메뉴를 눌러 바로 이동해 보세요!',
     rows: [

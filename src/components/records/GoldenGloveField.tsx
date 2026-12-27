@@ -10,6 +10,7 @@ import {
   GoldenGloveSlotId,
 } from '@/lib/golden-glove';
 import { TeamBadge } from '@/components/ui/TeamBadge';
+import { BallparkFieldSvg } from '@/components/ui/BallparkFieldSvg';
 import { GOLDEN_GLOVE_RESULTS, GOLDEN_GLOVE_SOURCE, GOLDEN_GLOVE_VOTE_SOURCE } from '@/lib/golden-glove-results';
 
 /**
@@ -169,86 +170,11 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
           </div>
 
           <div
-            className="relative mx-auto aspect-[4/3.5] w-full max-w-[620px] overflow-hidden rounded-card border border-line bg-surface shadow-inner"
+            className="ballpark-stage relative mx-auto aspect-[4/3.5] w-full max-w-[620px] overflow-hidden rounded-card border border-line"
             aria-label={`${records.year} 골든글러브 야구장 포메이션`}
           >
-            {/* 야구장 부채꼴 잔디 및 내야 다이아몬드 SVG */}
-            <svg
-              viewBox="0 0 600 520"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              aria-hidden="true"
-            >
-              <defs>
-                <radialGradient id="outfieldGlow" cx="50%" cy="84%" r="75%">
-                  <stop offset="0%" stopColor="rgb(var(--c-accent) / 0.14)" />
-                  <stop offset="65%" stopColor="rgb(var(--c-accent) / 0.05)" />
-                  <stop offset="100%" stopColor="rgb(var(--c-accent) / 0.01)" />
-                </radialGradient>
-              </defs>
-
-              {/* 외야 부채꼴 영역 */}
-              <path
-                d="M 300 445 L 45 190 A 350 350 0 0 1 555 190 Z"
-                fill="url(#outfieldGlow)"
-                stroke="rgb(var(--c-accent) / 0.28)"
-                strokeWidth="2"
-              />
-
-              {/* 외야 워닝트랙 아크 */}
-              <path
-                d="M 75 215 A 310 310 0 0 1 525 215"
-                fill="none"
-                stroke="rgb(var(--c-accent) / 0.18)"
-                strokeWidth="1.5"
-                strokeDasharray="5 5"
-              />
-
-              {/* 내야 다이아몬드 */}
-              <polygon
-                points="300,220 425,332 300,445 175,332"
-                fill="rgb(var(--c-accent) / 0.07)"
-                stroke="rgb(var(--c-accent) / 0.42)"
-                strokeWidth="2"
-              />
-
-              {/* 베이스 (1루, 2루, 3루, 홈) 및 투수 마운드 */}
-              <rect
-                x="294"
-                y="214"
-                width="12"
-                height="12"
-                transform="rotate(45 300 220)"
-                fill="rgb(var(--c-accent) / 0.7)"
-              />
-              <rect
-                x="419"
-                y="326"
-                width="12"
-                height="12"
-                transform="rotate(45 425 332)"
-                fill="rgb(var(--c-accent) / 0.7)"
-              />
-              <rect
-                x="169"
-                y="326"
-                width="12"
-                height="12"
-                transform="rotate(45 175 332)"
-                fill="rgb(var(--c-accent) / 0.7)"
-              />
-              <polygon
-                points="300,451 293,444 293,437 307,437 307,444"
-                fill="rgb(var(--c-accent))"
-              />
-              <circle
-                cx="300"
-                cy="332"
-                r="16"
-                fill="rgb(var(--c-accent) / 0.14)"
-                stroke="rgb(var(--c-accent) / 0.45)"
-                strokeWidth="1.5"
-              />
-            </svg>
+            {/* 실제 야구장 천연 잔디 · 워닝트랙 · 내야 클레이 흙 SVG */}
+            <BallparkFieldSvg />
 
             {/* 10개 골든글러브 포지션 노드 */}
             {slots.map((slot) => {
@@ -262,8 +188,8 @@ export const GoldenGloveField: React.FC<{ records: SeasonRecords }> = ({ records
                   style={{ left: coords.left, top: coords.top }}
                   className={`group absolute -translate-x-1/2 -translate-y-1/2 rounded-control border px-2.5 py-1.5 text-left transition-all ${
                     isSelected
-                      ? 'z-20 scale-105 border-accent bg-surface shadow-card ring-2 ring-accent/25'
-                      : 'z-10 border-line bg-surface/95 shadow-sm hover:z-20 hover:border-accent/50'
+                      ? 'z-20 scale-105 border-kbo-gold bg-surface shadow-pop ring-2 ring-kbo-gold/40'
+                      : 'z-10 border-line/80 bg-surface/95 shadow-md hover:z-20 hover:border-kbo-gold/70'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">

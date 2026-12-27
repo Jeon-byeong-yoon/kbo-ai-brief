@@ -64,7 +64,7 @@ export const TeamDepthChartSection: React.FC<{ teamCode: TeamCode }> = ({ teamCo
     <section
       id="depth-chart"
       aria-label={`${data.teamName} 2027 예상 주전 및 주전급 후보 명단`}
-      className="scroll-mt-20 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5"
+      className="scroll-mt-20 rounded-card border border-line border-t-[3px] border-t-kbo-navy bg-surface p-4 shadow-card sm:p-5"
     >
       {/* 헤더 & 탭 전환 */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hair pb-3.5">
