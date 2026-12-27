@@ -39,7 +39,7 @@ export default function PostseasonPage() {
     <div className="min-h-screen bg-bg pb-16">
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={changeFavoriteTeam} />
       <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
-        <ChampionBanner />
+        <ChampionBanner favoriteTeam={favoriteTeam} />
         <PostseasonBracket year={year} onYearChange={setYear} simulatorFirst={focusSimulator} />
       </main>
     </div>
