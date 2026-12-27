@@ -164,7 +164,7 @@ export default function FAMarketPage() {
     <div className="min-h-screen bg-bg pb-16">
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={changeFavoriteTeam} />
       <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
-        <ChampionBanner />
+        <ChampionBanner favoriteTeam={favoriteTeam} />
         <section className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">

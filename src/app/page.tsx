@@ -192,7 +192,7 @@ export default function HomePage() {
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={handleFavoriteTeamChange} />
 
       <main className="mx-auto flex max-w-shell flex-col gap-5 px-4 pt-6 sm:px-6 lg:px-8">
-        <ChampionBanner />
+        <ChampionBanner favoriteTeam={favoriteTeam} />
         <PostseasonPreviewCard />
         {selectedDate && (
           <DateStrip selectedDate={selectedDate} onDateChange={setSelectedDate} today={today} />

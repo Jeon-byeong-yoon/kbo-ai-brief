@@ -90,7 +90,7 @@ export default function PredictionsPage() {
       <Header favoriteTeam={favoriteTeam} onFavoriteTeamChange={handleFavoriteTeamChange} />
 
       <main className="mx-auto flex w-full max-w-shell flex-col gap-5 overflow-x-clip px-4 pt-6 sm:px-6 lg:px-8">
-        <ChampionBanner />
+        <ChampionBanner favoriteTeam={favoriteTeam} />
 
         {/* 모드 전환 & 시즌 선택 바 */}
         <section className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
